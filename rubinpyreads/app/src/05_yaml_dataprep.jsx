@@ -52,6 +52,10 @@ const buildDataPrepYaml = (dp, cfg) => {
     if((dp.kgs8File||"").trim()) a(`  kgs8_file: "${dp.kgs8File.trim()}"`);
     const _kc = (dp.kgs8Col||"").trim();
     if(_kc && _kc.toUpperCase() !== "KGS8") a(`  kgs8_column: ${_kc}`);
+    // Referenz-Spalte nur bei echter Abweichung vom Eingangs-Namen emittieren
+    // (Backend-Default: wie kgs8_column). Nexiga: beidseitig KGS8 -> leer.
+    const _krc = (dp.kgs8RefCol||"").trim();
+    if(_krc && _krc.toUpperCase() !== (_kc||"KGS8").toUpperCase()) a(`  kgs8_ref_column: ${_krc}`);
   }
   // PLZ-Anreicherung: Spiegel der KGS8-Emission. Sind BEIDE Haken gesetzt,
   // greift backendseitig automatisch geo_source_mode: finer (Default) -
