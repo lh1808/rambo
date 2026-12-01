@@ -129,6 +129,12 @@ def detect_columns():
         dtypes = {}
         nan_cols = []
         col_stats = {}
+        # Datetime-Spalten (datetime64 aus Parquet/SAS) separat melden: Die
+        # UI bietet sie in der Sektion "Datums- & Zeitspalten" aktiv zur
+        # Rollenwahl an. String-Datumsspalten aus CSV sind hier nicht
+        # erkennbar (object) — dort traegt die manuelle Listung, das Backend
+        # parst sie beim DataPrep-Lauf.
+        datetime_cols = [c for c in columns if df[c].dtype.kind == "M"]
         for col in columns:
             is_obj = df[col].dtype.kind in ("O", "b")
             try:
@@ -189,6 +195,7 @@ def detect_columns():
             "status": "done",
             "columns": columns,
             "dtypes": dtypes,
+            "datetime_cols": datetime_cols,
             "nan_cols": nan_cols,
             "col_stats": col_stats,
             "n_rows": int(len(df)),

@@ -3782,6 +3782,15 @@ class AnalysisPipeline:
             max_rows = cfg.optional_output.max_prediction_rows
             for model_name, df_pred in preds.items():
                 df_out = df_pred if max_rows is None or len(df_pred) <= max_rows else df_pred.iloc[:max_rows].copy()
+                # df.attrs trägt interne Beiprodukte des Trainings (z. B.
+                # fold_aligned_preds als numpy-Arrays). Neuere pandas-Versionen
+                # serialisieren attrs beim to_parquet als JSON-Metadaten —
+                # ndarray ist nicht JSON-serialisierbar, der Export fiel damit
+                # IMMER still auf CSV zurück (predictions_format: parquet war
+                # wirkungslos). Export-Kopie ohne attrs schreiben.
+                if getattr(df_out, "attrs", None):
+                    df_out = df_out.copy(deep=False)
+                    df_out.attrs = {}
                 if fmt == "parquet":
                     try:
                         df_out.to_parquet(os.path.join(out_dir, f"predictions_{model_name}.parquet"), index=False)
@@ -3921,6 +3930,23 @@ class AnalysisPipeline:
         top_n = shap_cfg.top_n_features
         num_bins = shap_cfg.num_bins
 
+        # Rückbeschriftung kodierter Kategorien: encoding.obj aus der
+        # Datenaufbereitung (liegt neben X.parquet) liefert Code→Originallabel
+        # automatisch; manuell gesetzte shap.value_labels gewinnen je Code.
+        from pathlib import Path as _ExplPath
+        from rubin.explainability.shap_uplift import (
+            augment_datetime_value_labels, load_value_labels_from_encoding,
+        )
+        _expl_value_labels = load_value_labels_from_encoding(
+            _ExplPath(self.cfg.data_files.x_file).parent / "encoding.obj",
+            manual=getattr(shap_cfg, "value_labels", None),
+            logger=self._logger,
+        )
+        # Datetime-Ableitungen (eigene Konstruktion → Bedeutung bekannt):
+        # _DAY_OF_WEEK → Mo…So, _IS_WEEKEND → Werktag/Wochenende, _MONTH →
+        # Jan…Dez, _QUARTER → Q1…Q4. Vorhandene Labels gewinnen.
+        _expl_value_labels = augment_datetime_value_labels(list(X.columns), _expl_value_labels)
+
         # ── SHAP-Analyse ──
         try:
             from rubin.explainability import (
@@ -3937,7 +3963,7 @@ class AnalysisPipeline:
                     model=model, X=X_expl, data=X_expl, cate=uplift,
                     top_n=top_n, num_bins=num_bins,
                     bin_strategy=getattr(shap_cfg, "bin_strategy", "quantile"),
-                    value_labels=getattr(shap_cfg, "value_labels", None),
+                    value_labels=_expl_value_labels,
                 )
                 for plot_key, display_name, fig in [
                     ("summary", "SHAP Summary", shap_result.summary),
@@ -3980,7 +4006,7 @@ class AnalysisPipeline:
                         shap_result=res, X=X_expl, cate=uplift,
                         top_n=top_n, num_bins=num_bins,
                         bin_strategy=getattr(shap_cfg, "bin_strategy", "quantile"),
-                        value_labels=getattr(shap_cfg, "value_labels", None),
+                        value_labels=_expl_value_labels,
                     )
                     for plot_key, display_name, fig in [
                         ("summary", "SHAP Summary", shap_result.summary),
@@ -4026,6 +4052,24 @@ class AnalysisPipeline:
     def run(self, export_bundle: bool | None = None, bundle_dir: str | None = None, bundle_id: str | None = None) -> AnalysisResult:
         """Startet den Analyselauf."""
         cfg = self.cfg
+
+        # ── Fail-fast: Bundle-Zielkonflikt VOR dem teuren Lauf melden ──
+        # Mit festem bundle_id bricht der Export sonst erst nach Training +
+        # Evaluation ab (Überschreib-Schutz in create_bundle_dir). Ohne
+        # bundle_id vergibt jeder Lauf eine Zeitstempel-ID — kein Konflikt.
+        _b_enabled = export_bundle if export_bundle is not None else bool(getattr(cfg.bundle, "enabled", False))
+        _b_id = bundle_id or getattr(cfg.bundle, "bundle_id", None)
+        if _b_enabled and _b_id:
+            from pathlib import Path as _BP
+            _b_root = _BP(str(bundle_dir or cfg.bundle.base_dir)) / str(_b_id)
+            if _b_root.exists():
+                raise ValueError(
+                    f"Bundle-Verzeichnis '{_b_root}' existiert bereits — der Lauf würde sonst erst "
+                    "NACH Training und Evaluation am Überschreib-Schutz scheitern. Bestehende Bundles "
+                    "werden nie überschrieben (können bereits deployt sein). Optionen: anderes "
+                    "bundle.bundle_id wählen, das Verzeichnis löschen/verschieben, oder bundle_id "
+                    "weglassen (Zeitstempel-ID je Lauf)."
+                )
 
         # ── Harmlose sklearn-Warnung unterdrücken ──
         # EconML übergibt X intern mal als DataFrame (mit Spaltennamen), mal als
@@ -4556,6 +4600,39 @@ class AnalysisPipeline:
                         _found_h = [_by_up_h[str(n).upper()] for n in _bcols_req if str(n).upper() in _by_up_h]
                         if _found_h:
                             self._bench_seg_eval_df = _xh_b[_found_h].copy()
+                    # Fehlende Benchmark-Spalten zusätzlich aus analysis_columns.parquet
+                    # auflösen (DataPrep-Seitenkanal für reine Analyse-Spalten, z. B.
+                    # Datetime-Ableitungen wie Kohorte/Jahr — bewusst nie in X).
+                    # Ausrichtung über den Zeilen-Index (df_frac-sicher: .reindex).
+                    _miss_tr = [n for n in _bcols_req
+                                if str(n).upper() not in {str(c).upper() for c in (
+                                    list(self._bench_seg_train_df.columns) if self._bench_seg_train_df is not None else []) + list(X.columns)}]
+                    if _miss_tr:
+                        from pathlib import Path as _AP
+                        _adir = _AP(str(self.cfg.data_files.x_file)).parent
+                        _af = _adir / "analysis_columns.parquet"
+                        if _af.exists():
+                            _adf = pd.read_parquet(_af)
+                            _by_a = {str(c).upper(): c for c in _adf.columns}
+                            _hit = [_by_a[str(n).upper()] for n in _miss_tr if str(n).upper() in _by_a]
+                            if _hit:
+                                _aligned = _adf[_hit].reindex(X.index)
+                                self._bench_seg_train_df = (_aligned if self._bench_seg_train_df is None
+                                                            else pd.concat([self._bench_seg_train_df, _aligned], axis=1))
+                                self._logger.info(
+                                    "Segment-Benchmark: %d Spalte(n) aus analysis_columns.parquet aufgelöst "
+                                    "(reine Analyse-Spalten, kein Modell-Feature): %s", len(_hit), _hit,
+                                )
+                            if holdout_data is not None:
+                                _afe = _adir / "analysis_columns_eval.parquet"
+                                if _afe.exists():
+                                    _adfe = pd.read_parquet(_afe)
+                                    _by_ae = {str(c).upper(): c for c in _adfe.columns}
+                                    _hit_e = [_by_ae[str(n).upper()] for n in _miss_tr if str(n).upper() in _by_ae]
+                                    if _hit_e:
+                                        _aligned_e = _adfe[_hit_e].reindex(holdout_data[0].index)
+                                        self._bench_seg_eval_df = (_aligned_e if self._bench_seg_eval_df is None
+                                                                   else pd.concat([self._bench_seg_eval_df, _aligned_e], axis=1))
             except Exception:
                 self._logger.warning("Segment-Benchmark-Spalten-Puffer fehlgeschlagen.", exc_info=True)
 

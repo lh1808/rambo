@@ -18,6 +18,8 @@ from rubin.explainability.shap_uplift import (
     _apply_value_labels,
     _fmt_num,
     _plot_binned_mean,
+    load_value_labels_from_encoding,
+    augment_datetime_value_labels,
     _relabel_scatter_ticks,
 )
 
@@ -210,3 +212,90 @@ class TestFillMissingCategories:
         assert np.isnan(X["NUM"]).sum() == 1  # numerisch unberührt
         # Idempotent
         assert fill_missing_categories(X) == []
+
+
+class TestDiscreteIntegerPath:
+    """Kodierte Kategorien kommen nach DataPrep als Integer-Codes an und
+    landen im numerischen Zweig — dort darf kein Quantil-Binning Ausprägungen
+    verschmelzen: jede Ausprägung ein Balken, Codes rückbeschriftet."""
+
+    def test_coded_column_one_bar_per_code_with_labels(self):
+        x = pd.Series([0, 1, 2] * 60, name="DEVICE")
+        v = np.tile([0.1, -0.2, 0.3], 60)
+        fig, ax = plt.subplots()
+        _plot_binned_mean(
+            ax, x, v, "t", "y", num_bins=10,
+            value_labels={0: "desktop", 1: "mobile", 2: "tablet"},
+        )
+        assert _tick_labels(ax) == ["desktop", "mobile", "tablet"]
+        plt.close(fig)
+
+    def test_low_card_ints_without_labels_show_plain_values(self):
+        x = pd.Series([1.0, 2.0, 3.0, 4.0] * 50 + [np.nan] * 20, name="F")
+        v = np.r_[np.zeros(200), np.ones(20) * 5.0]
+        fig, ax = plt.subplots()
+        _plot_binned_mean(ax, x, v, "t", "y", num_bins=4)
+        assert _tick_labels(ax) == ["1", "2", "3", "4", "fehlend"]
+        plt.close(fig)
+
+
+class TestIntegerRangeBins:
+    def test_age_like_bins_are_disjoint_int_ranges(self):
+        rng = np.random.RandomState(0)
+        x = pd.Series(rng.randint(18, 81, 1500).astype(float), name="ALTER")
+        v = rng.normal(0, 1, 1500)
+        fig, ax = plt.subplots()
+        _plot_binned_mean(ax, x, v, "t", "y", num_bins=4)
+        labels = _tick_labels(ax)
+        assert len(labels) == 4
+        bounds = []
+        for l in labels:
+            parts = l.split("\u2013")
+            assert all(p.isdigit() for p in parts), labels
+            bounds.append((int(parts[0]), int(parts[-1])))
+        assert all(lo <= hi for lo, hi in bounds), labels
+        # disjunkt und lückenlos aufsteigend
+        assert all(bounds[i + 1][0] == bounds[i][1] + 1 for i in range(len(bounds) - 1)), labels
+        plt.close(fig)
+
+
+class TestEncodingLabelAutoload:
+    """load_value_labels_from_encoding: Invertierung von encoding.obj
+    (Label→Code zu Code→Label), nan→fehlend, -1→unbekannt, manuelle
+    value_labels gewinnen je Code."""
+
+    def test_invert_merge_and_specials(self, tmp_path):
+        import pickle
+        enc = {"DEVICE": {"desktop": 0, "mobile": 1, "nan": 2}, "LEER": {}}
+        p = tmp_path / "encoding.obj"
+        with open(p, "wb") as f:
+            pickle.dump(enc, f)
+        labels = load_value_labels_from_encoding(
+            p, manual={"DEVICE": {1: "Handy"}, "EXTRA": {9: "x"}}
+        )
+        assert labels["DEVICE"][0] == "desktop"
+        assert labels["DEVICE"][2] == "fehlend"
+        assert labels["DEVICE"][-1] == "unbekannt"
+        # manuelles Label gewinnt (über das tolerante Norm-Matching der Plots)
+        assert _apply_value_labels([1], labels["DEVICE"]) == ["Handy"]
+        assert labels["EXTRA"] == {9: "x"}
+        assert "LEER" not in labels
+
+    def test_missing_file_returns_manual_or_none(self, tmp_path):
+        assert load_value_labels_from_encoding(tmp_path / "nope.obj") is None
+        got = load_value_labels_from_encoding(tmp_path / "nope.obj", manual={"A": {1: "x"}})
+        assert got == {"A": {1: "x"}}
+
+
+class TestDatetimeDerivedLabels:
+    def test_known_suffixes_get_labels_existing_win(self):
+        cols = ["BESUCH_TS_DAY_OF_WEEK", "BESUCH_TS_IS_WEEKEND", "X_MONTH", "A_QUARTER", "ALTER"]
+        labels = augment_datetime_value_labels(cols, {"X_MONTH": {10: "Welle-Okt"}})
+        assert labels["BESUCH_TS_DAY_OF_WEEK"][1] == "Mo" and labels["BESUCH_TS_DAY_OF_WEEK"][7] == "So"
+        assert labels["BESUCH_TS_IS_WEEKEND"] == {0: "Werktag", 1: "Wochenende"}
+        assert labels["X_MONTH"] == {10: "Welle-Okt"}   # vorhandenes gewinnt, wird nicht ergänzt
+        assert labels["A_QUARTER"][4] == "Q4"
+        assert "ALTER" not in labels
+
+    def test_none_passthrough_without_matches(self):
+        assert augment_datetime_value_labels(["ALTER", "BEITRAG"], None) is None

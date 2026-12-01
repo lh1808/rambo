@@ -220,6 +220,83 @@ def _fmt_num(v: float) -> str:
     return f"{v:.3g}"
 
 
+_DT_SUFFIX_LABELS = {
+    "_DAY_OF_WEEK": {1: "Mo", 2: "Di", 3: "Mi", 4: "Do", 5: "Fr", 6: "Sa", 7: "So"},
+    "_IS_WEEKEND": {0: "Werktag", 1: "Wochenende"},
+    "_MONTH": {1: "Jan", 2: "Feb", 3: "Mär", 4: "Apr", 5: "Mai", 6: "Jun",
+               7: "Jul", 8: "Aug", 9: "Sep", 10: "Okt", 11: "Nov", 12: "Dez"},
+    "_QUARTER": {1: "Q1", 2: "Q2", 3: "Q3", 4: "Q4"},
+}
+
+
+def augment_datetime_value_labels(columns, labels: Optional[dict]) -> Optional[dict]:
+    """Ergänzt Auto-Labels für die selbst erzeugten Datetime-Ableitungen
+    (<COL>_DAY_OF_WEEK → Mo…So (ISO), _IS_WEEKEND → Werktag/Wochenende,
+    _MONTH → Jan…Dez, _QUARTER → Q1…Q4): deren Code-Bedeutung ist per
+    Konstruktion bekannt, die Plots sollen sie nicht als rohe Zahlen zeigen.
+    Bereits vorhandene Labels je Spalte (encoding.obj oder Config) werden NIE
+    überschrieben; ohne Treffer bleibt ``labels`` unverändert."""
+    out = dict(labels or {})
+    for col in columns:
+        cu = str(col)
+        if cu in out:
+            continue
+        for suffix, mp in _DT_SUFFIX_LABELS.items():
+            if cu.upper().endswith(suffix):
+                out[cu] = dict(mp)
+                break
+    return out or None
+
+
+def load_value_labels_from_encoding(
+    encoding_path,
+    manual: Optional[dict] = None,
+    logger=None,
+) -> Optional[dict]:
+    """Baut value_labels aus dem DataPrep-Artefakt ``encoding.obj`` (Spalte →
+    {Originallabel: Code}) durch Invertierung (Code → Originallabel) — damit
+    zeigen alle Explainability-Plots automatisch die Fachbegriffe statt der
+    Integer-Codes, ohne dass jemand ``value_labels`` von Hand pflegt.
+    Sonderfälle aus dem Encoding: die gelernte "nan"-Kategorie wird als
+    "fehlend" beschriftet, der Unbekannt-Code -1 als "unbekannt".
+    ``manual`` (shap.value_labels aus der Config) wird darübergelegt und
+    GEWINNT je Spalte/Code — die Config bleibt der Ort für bewusste
+    Umbenennungen (z. B. SAS-Format-Codes → Fachlabels).
+    Fehler beim Laden brechen nie die Analyse: dann bleibt es bei ``manual``
+    bzw. ``None`` und die Plots zeigen Codes (mit Log-Warnung)."""
+    labels: dict = {}
+    try:
+        from pathlib import Path as _Path
+        p = _Path(encoding_path)
+        if p.exists():
+            import pickle
+            with open(p, "rb") as f:
+                enc = pickle.load(f) or {}
+            for col, mp in enc.items():
+                inv = {}
+                for lab, code in (mp or {}).items():
+                    inv[int(code)] = "fehlend" if str(lab).lower() == "nan" else str(lab)
+                if inv:
+                    inv.setdefault(-1, "unbekannt")
+                    labels[str(col)] = inv
+            if labels and logger is not None:
+                logger.info(
+                    "Explainability: Original-Labels für %d kodierte Spalte(n) aus encoding.obj geladen.",
+                    len(labels),
+                )
+    except Exception:
+        if logger is not None:
+            logger.warning(
+                "encoding.obj konnte nicht geladen werden — Explainability-Plots zeigen Integer-Codes.",
+                exc_info=True,
+            )
+    for col, mp in (manual or {}).items():
+        cur = labels.setdefault(str(col), {})
+        for k, v in (mp or {}).items():
+            cur[k] = str(v)  # nach den Auto-Labels eingefügt → gewinnt beim Norm-Matching
+    return labels or None
+
+
 def _apply_value_labels(index_values, labels: Optional[dict]) -> list[str]:
     """Rückbeschriftung kodierter Kategorien (z. B. SAS-Format-Codes 1/2/3 →
     Fachlabels). Codes werden tolerant gematcht: '1', 1, 1.0 treffen denselben
@@ -328,7 +405,31 @@ def _plot_binned_mean(
             ax.set_title(title)
             ax.set_ylabel(y_label)
             return
-        n_bins = max(2, min(int(num_bins), int(valid["feature_value"].nunique())))
+        _vals = valid["feature_value"]
+        _is_int = bool(np.all(np.mod(_vals.to_numpy(dtype="float64"), 1.0) == 0.0))
+        _uniq = int(_vals.nunique())
+        # ── Diskret-Pfad: ganzzahlige Features mit wenigen Ausprägungen ──
+        # Quantil-Bins über z. B. {0,1,2} oder eine 1–5-Skala erzeugen
+        # Pseudo-Bereiche ("[0–1.5]") und verschmelzen Ausprägungen, die
+        # fachlich getrennt gehören — vor allem kodierte Kategorien, die nach
+        # DataPrep als Integer-Codes ankommen und darum hier (statt im
+        # Kategorik-Zweig) landen. Jede Ausprägung bekommt ihren eigenen
+        # Balken; value_labels beschriftet Codes zurück (encoding.obj/Config).
+        if _is_int and _uniq <= max(int(num_bins), 12):
+            agg = valid.groupby("feature_value")["value"].agg(["mean", "count"]).sort_index()
+            labels = _apply_value_labels([str(int(v)) for v in agg.index], value_labels)
+            means = agg["mean"].to_list()
+            counts = agg["count"].to_list()
+            if n_missing > 0:
+                labels.append(MISSING_LABEL)
+                means.append(float(df.loc[series.isna(), "value"].mean()))
+                counts.append(n_missing)
+            _draw(labels, np.asarray(means), np.asarray(counts))
+            ax.set_title(title)
+            ax.set_xlabel(str(feature_values.name))
+            ax.set_ylabel(y_label)
+            return
+        n_bins = max(2, min(int(num_bins), _uniq))
         if bin_strategy == "width":
             bins = np.linspace(valid["feature_value"].min(), valid["feature_value"].max(), num=n_bins + 1)
             valid["bin"] = pd.cut(valid["feature_value"], bins=bins, include_lowest=True, duplicates="drop")
@@ -337,9 +438,21 @@ def _plot_binned_mean(
             # Punktmassen ab, z. B. viele Nullen — dann entstehen weniger Bins).
             valid["bin"] = pd.qcut(valid["feature_value"], q=n_bins, duplicates="drop")
         agg = valid.groupby("bin", observed=True)["value"].agg(["mean", "count"]).reset_index()
-        labels = [
-            f"[{_fmt_num(iv.left)}\u2013{_fmt_num(iv.right)}]" for iv in agg["bin"]
-        ]
+        if _is_int:
+            # Ganzzahlige Features: Grenzen auf ganze Zahlen, Bereiche DISJUNKT
+            # ("18–33", "34–48" statt "[18.0–33.2]", "[33.2–48.4]") — die
+            # Intervalle sind (left, right], der Folgebereich beginnt also bei
+            # floor(left)+1; der erste bei der kleinsten beobachteten Zahl.
+            _vmin = int(np.ceil(float(_vals.min())))
+            def _ilab(i: int, iv) -> str:
+                lo = _vmin if i == 0 else int(np.floor(iv.left)) + 1
+                hi = int(np.floor(iv.right))
+                return str(hi) if lo >= hi else f"{lo}–{hi}"
+            labels = [_ilab(i, iv) for i, iv in enumerate(agg["bin"])]
+        else:
+            labels = [
+                f"[{_fmt_num(iv.left)}–{_fmt_num(iv.right)}]" for iv in agg["bin"]
+            ]
         means = agg["mean"].to_list()
         counts = agg["count"].to_list()
         if n_missing > 0:

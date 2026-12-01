@@ -40,6 +40,8 @@ Einmalige, reproduzierbare Aufbereitung von Rohdaten in standardisierte Parquet-
 
 **Ablauf:**
 - Einlesen (chunked, multi-file mit merge/treatment_only-Logik)
+- Optional: Geo-Anreicherung (`kgs8_enrich`/`plz_enrich`) — Features aus festen Referenzdatensätzen per Left-Join über die normalisierte KGS8-Nummer (8-stellig) bzw. PLZ (5-stellig) anspielen (Zeilenzahl unverändert, Nichttreffer → NaN; identisch auf `eval_data_path`; angespielte Spalten werden zwingend Features). Beide aktiv → pro Sample die lokal feinere Quelle (Stadt→PLZ, Land→KGS8; Kardinalitäten aus der mitgelieferten OSM-Zuordnungstabelle `rubin/data/geo/`), plus `GEO_SOURCE`-Flag als Feature
+- Optional: Datetime-Features (`datetime_features`) — Datums-/Zeitspalten je Rolle zerlegen: production → Modell-Features, deren Set `datetime_scoring_mode` steuert (api = Score im Moment des Ereignisses: Monat, Wochentag, Wochenende, Uhrzeit; batch = vorberechneter Score: nur Monat/Quartal — Uhrzeit/Wochentag des künftigen Ereignisses sind beim Batch-Lauf unbekannt), analysis → `analysis_columns.parquet` neben X/Y/T (als `benchmark_segments` nutzbar, nie Modell-Feature); beide Rollen kombinierbar (both, so emittiert es die UI standardmäßig); Rohspalten werden immer verworfen
 - Treatment-Balance-Prüfung bei mehreren Dateien (Warnung bei >5pp Unterschied, optionales Downsampling per `balance_treatments`, Auswahl nach effektiver Stichprobe N·p·(1−p))
 - Optional: „Train Many, Evaluate Some" — Eval-Maske (`eval_mask.npy`) aus `eval_file_index` extrahieren
 - Deduplizierung (optional: ein Eintrag pro Kunden-ID)

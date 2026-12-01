@@ -580,6 +580,722 @@ class DataPrepPipeline:
         # braucht sie ggf. noch für eval_file_index (Train Many, Evaluate Some).
         return df
 
+    # ── KGS8-Anreicherung ──────────────────────────────────────────────
+    @staticmethod
+    def _normalize_kgs8_key(s: pd.Series) -> pd.Series:
+        """KGS8-Schlüssel robust normalisieren.
+
+        String, Whitespace entfernt, Float-Artefakte ('1001000.0' aus
+        CSV-/Excel-Reads) bereinigt, rein numerische Schlüssel auf 8 Stellen
+        mit führenden Nullen aufgefüllt — führende Nullen sind die klassische
+        Verlustquelle bei Gemeindeschlüsseln. Leere Werte/NaN → <NA>."""
+        out = s.astype("string").str.strip()
+        out = out.str.replace(r"\.0+$", "", regex=True)
+        _is_num = out.str.fullmatch(r"\d{1,8}").fillna(False)
+        out = out.mask(_is_num, out.str.zfill(8))
+        out = out.replace({"": pd.NA, "nan": pd.NA, "None": pd.NA})
+        return out
+
+    def _load_kgs8_reference(self, path) -> pd.DataFrame:
+        """Lädt den festen KGS8-Referenzdatensatz (Format per Endung)."""
+        p = Path(str(path))
+        if not p.is_file():
+            raise ValueError(
+                f"data_prep.kgs8_file '{path}' existiert nicht oder ist keine Datei. "
+                "Die KGS8-Anreicherung ist aktiviert (kgs8_enrich: true) — bitte den Pfad "
+                "zum festen Referenzdatensatz setzen oder den Haken entfernen."
+            )
+        suf = p.suffix.lower()
+        if suf in (".parquet", ".pq"):
+            ref = pd.read_parquet(p)
+        elif suf == ".csv":
+            ref = pd.read_csv(p, delimiter=self.dp.delimiter or ",")
+        elif suf in (".xlsx", ".xls"):
+            ref = pd.read_excel(p)
+        elif suf == ".sas7bdat":
+            ref = pd.read_sas(p, encoding=self.dp.sas_encoding or "utf-8")
+        else:
+            raise ValueError(
+                f"data_prep.kgs8_file: nicht unterstütztes Format '{suf}' "
+                "(unterstützt: .parquet, .csv, .xlsx, .xls, .sas7bdat)."
+            )
+        ref.columns = [str(c).upper() for c in ref.columns]
+        return ref
+
+    def _enrich_with_kgs8(self, df: pd.DataFrame, dp, *, label: str) -> pd.DataFrame:
+        """Spielt Features aus dem festen KGS8-Referenzdatensatz an jedes Sample an.
+
+        Left-Join über die normalisierte KGS8-Nummer: Zeilenzahl und -ordnung
+        bleiben unverändert; Nichttreffer erhalten NaN (laufen durch die normale
+        fill_na-Behandlung). Bestehende Spalten werden NIE überschrieben
+        (Kollisionen werden mit Warnung übersprungen; bei Bedarf kgs8_prefix
+        setzen). Die angespielten Spalten merkt sich die Pipeline und nimmt sie
+        in der Feature-Extraktion zwingend als Features auf."""
+        if not dp.kgs8_file or not str(dp.kgs8_file).strip():
+            raise ValueError(
+                "data_prep.kgs8_enrich ist aktiviert, aber data_prep.kgs8_file ist nicht gesetzt. "
+                "Bitte den Pfad zum festen KGS8-Referenzdatensatz angeben "
+                "(UI: Feld 'Pfad zum KGS8-Datensatz' in der Datenaufbereitung)."
+            )
+        key = str(dp.kgs8_column or "KGS8").upper()
+        if key not in df.columns:
+            raise ValueError(
+                f"KGS8-Anreicherung ({label}): Schlüsselspalte '{key}' nicht in den eingelesenen Daten. "
+                f"Verfügbare Spalten (Auszug): {list(df.columns)[:20]}. "
+                "data_prep.kgs8_column entsprechend setzen."
+            )
+        ref = self._load_kgs8_reference(dp.kgs8_file)
+        ref_key = str(dp.kgs8_ref_column or dp.kgs8_column or "KGS8").upper()
+        if ref_key not in ref.columns:
+            raise ValueError(
+                f"KGS8-Anreicherung: Schlüsselspalte '{ref_key}' nicht im Referenzdatensatz "
+                f"'{dp.kgs8_file}'. Verfügbare Spalten (Auszug): {list(ref.columns)[:20]}. "
+                "Abweichenden Namen dort via data_prep.kgs8_ref_column setzen."
+            )
+
+        _join = "__KGS8_JOIN__"
+        ref = ref.copy()
+        ref[_join] = self._normalize_kgs8_key(ref[ref_key])
+        n_ref_raw = len(ref)
+        ref = ref[ref[_join].notna()]
+        n_dup = int(ref[_join].duplicated().sum())
+        if n_dup > 0:
+            self._logger.warning(
+                "KGS8-Referenzdatensatz: %d doppelte KGS8-Schlüssel — es gewinnt deterministisch "
+                "die jeweils erste Zeile. Der Referenzdatensatz sollte eine Zeile je KGS8 enthalten.",
+                n_dup,
+            )
+            ref = ref.drop_duplicates(subset=[_join], keep="first")
+
+        feat_cols = [c for c in ref.columns if c not in (_join, ref_key)]
+        prefix = str(dp.kgs8_prefix or "")
+        if prefix:
+            _rename = {c: f"{str(prefix).upper()}{c}" for c in feat_cols}
+            ref = ref.rename(columns=_rename)
+            feat_cols = [_rename[c] for c in feat_cols]
+        _collide = [c for c in feat_cols if c in df.columns]
+        if _collide:
+            self._logger.warning(
+                "KGS8-Anreicherung (%s): %d Spalte(n) existieren bereits in den Eingangsdaten und "
+                "werden NICHT überschrieben (übersprungen): %s. Bei Bedarf data_prep.kgs8_prefix setzen.",
+                label, len(_collide), sorted(_collide)[:10],
+            )
+            feat_cols = [c for c in feat_cols if c not in df.columns]
+        if not feat_cols:
+            self._logger.warning(
+                "KGS8-Anreicherung (%s): keine anspielbaren Feature-Spalten übrig "
+                "(Referenz enthält nur den Schlüssel bzw. nur Kollisionen) — Daten unverändert.",
+                label,
+            )
+            return df
+
+        left_key = self._normalize_kgs8_key(df[key])
+        n_before = len(df)
+        merged = df.copy()
+        merged[_join] = left_key
+        merged = merged.merge(ref[[_join] + feat_cols], on=_join, how="left")
+        merged = merged.drop(columns=[_join])
+        if len(merged) != n_before:
+            raise RuntimeError(
+                "KGS8-Join hat die Zeilenzahl verändert — das darf nach der "
+                "Schlüssel-Deduplizierung des Referenzdatensatzes nicht passieren."
+            )
+
+        _ref_keys = set(ref[_join].dropna().tolist())
+        matched = int(left_key.isin(_ref_keys).sum())
+        rate = (matched / n_before) if n_before else 0.0
+        _log = self._logger.warning if rate < 0.9 else self._logger.info
+        _log(
+            "KGS8-Anreicherung (%s): %d Spalte(n) angespielt (Referenz: %d Zeilen, %d eindeutige "
+            "Schlüssel). Treffer: %d/%d Zeilen (%.1f%%)%s",
+            label, len(feat_cols), n_ref_raw, len(ref), matched, n_before, 100.0 * rate,
+            "." if rate >= 0.9 else " — NIEDRIGE Trefferquote: Schlüsselformat prüfen "
+            "(führende Nullen? richtige Spalte? kgs8_ref_column nötig?).",
+        )
+
+        if label == "Train":
+            self._kgs8_added_cols = list(feat_cols)
+            self._kgs8_info = {
+                "file": str(dp.kgs8_file),
+                "column": key,
+                "ref_rows": int(len(ref)),
+                "features_added": int(len(feat_cols)),
+                "match_rate": round(float(rate), 4),
+                "added_columns": list(feat_cols)[:200],
+            }
+        if dp.log_to_mlflow:
+            try:
+                import mlflow
+                if label == "Train":
+                    mlflow.log_param("kgs8_file", str(dp.kgs8_file))
+                    mlflow.log_param("kgs8_column", key)
+                    mlflow.log_metric("kgs8_features_added", len(feat_cols))
+                    mlflow.log_metric("kgs8_match_rate", rate)
+                else:
+                    mlflow.log_metric("kgs8_match_rate_eval", rate)
+            except Exception:
+                pass
+        return merged
+
+    # ── PLZ-Anreicherung & kombinierte Geo-Logik ───────────────────────
+    @staticmethod
+    def _normalize_plz_key(s: pd.Series) -> pd.Series:
+        """PLZ-Schlüssel robust normalisieren (analog _normalize_kgs8_key,
+        aber 5 Stellen): String, Whitespace entfernt, Float-Artefakte
+        ('1067.0') bereinigt, rein numerische Werte auf 5 Stellen mit
+        führenden Nullen aufgefüllt (Dresden '01067' verliert beim CSV-/
+        Excel-Import sonst die Null). Leere Werte/NaN → <NA>."""
+        out = s.astype("string").str.strip()
+        out = out.str.replace(r"\.0+$", "", regex=True)
+        _is_num = out.str.fullmatch(r"\d{1,5}").fillna(False)
+        out = out.mask(_is_num, out.str.zfill(5))
+        out = out.replace({"": pd.NA, "nan": pd.NA, "None": pd.NA})
+        return out
+
+    def _load_geo_reference(self, path, *, which: str, field: str) -> pd.DataFrame:
+        """Lädt einen Geo-Referenzdatensatz (Format per Endung) — generische
+        Variante von _load_kgs8_reference für PLZ-/Kombi-Modus."""
+        p = Path(str(path))
+        if not p.is_file():
+            raise ValueError(
+                f"data_prep.{field} '{path}' existiert nicht oder ist keine Datei. "
+                f"Die {which}-Anreicherung ist aktiviert — bitte den Pfad zum festen "
+                "Referenzdatensatz setzen oder den Haken entfernen."
+            )
+        suf = p.suffix.lower()
+        if suf in (".parquet", ".pq"):
+            ref = pd.read_parquet(p)
+        elif suf == ".csv":
+            ref = pd.read_csv(p, delimiter=self.dp.delimiter or ",")
+        elif suf in (".xlsx", ".xls"):
+            ref = pd.read_excel(p)
+        elif suf == ".sas7bdat":
+            ref = pd.read_sas(p, encoding=self.dp.sas_encoding or "utf-8")
+        else:
+            raise ValueError(
+                f"data_prep.{field}: nicht unterstütztes Format '{suf}' "
+                "(unterstützt: .parquet, .csv, .xlsx, .xls, .sas7bdat)."
+            )
+        ref.columns = [str(c).upper() for c in ref.columns]
+        return ref
+
+    def _enrich_with_plz(self, df: pd.DataFrame, dp, *, label: str) -> pd.DataFrame:
+        """Spielt Features aus dem festen PLZ-Referenzdatensatz an jedes Sample
+        an — Spiegelbild von _enrich_with_kgs8 auf PLZ-Ebene (5-stellig)."""
+        if not dp.plz_file or not str(dp.plz_file).strip():
+            raise ValueError(
+                "data_prep.plz_enrich ist aktiviert, aber data_prep.plz_file ist nicht gesetzt. "
+                "Bitte den Pfad zum festen PLZ-Referenzdatensatz angeben "
+                "(UI: Feld 'Pfad zum PLZ-Datensatz' in der Datenaufbereitung)."
+            )
+        key = str(dp.plz_column or "PLZ").upper()
+        if key not in df.columns:
+            raise ValueError(
+                f"PLZ-Anreicherung ({label}): Schlüsselspalte '{key}' nicht in den eingelesenen Daten. "
+                f"Verfügbare Spalten (Auszug): {list(df.columns)[:20]}. "
+                "data_prep.plz_column entsprechend setzen."
+            )
+        ref = self._load_geo_reference(dp.plz_file, which="PLZ", field="plz_file")
+        ref_key = str(dp.plz_ref_column or dp.plz_column or "PLZ").upper()
+        if ref_key not in ref.columns:
+            raise ValueError(
+                f"PLZ-Anreicherung: Schlüsselspalte '{ref_key}' nicht im Referenzdatensatz "
+                f"'{dp.plz_file}'. Verfügbare Spalten (Auszug): {list(ref.columns)[:20]}. "
+                "Abweichenden Namen dort via data_prep.plz_ref_column setzen."
+            )
+
+        _join = "__PLZ_JOIN__"
+        ref = ref.copy()
+        ref[_join] = self._normalize_plz_key(ref[ref_key])
+        n_ref_raw = len(ref)
+        ref = ref[ref[_join].notna()]
+        n_dup = int(ref[_join].duplicated().sum())
+        if n_dup > 0:
+            self._logger.warning(
+                "PLZ-Referenzdatensatz: %d doppelte PLZ-Schlüssel — es gewinnt deterministisch "
+                "die jeweils erste Zeile. Der Referenzdatensatz sollte eine Zeile je PLZ enthalten.",
+                n_dup,
+            )
+            ref = ref.drop_duplicates(subset=[_join], keep="first")
+
+        feat_cols = [c for c in ref.columns if c not in (_join, ref_key)]
+        prefix = str(dp.plz_prefix or "")
+        if prefix:
+            _rename = {c: f"{str(prefix).upper()}{c}" for c in feat_cols}
+            ref = ref.rename(columns=_rename)
+            feat_cols = [_rename[c] for c in feat_cols]
+        _collide = [c for c in feat_cols if c in df.columns]
+        if _collide:
+            self._logger.warning(
+                "PLZ-Anreicherung (%s): %d Spalte(n) existieren bereits in den Eingangsdaten und "
+                "werden NICHT überschrieben (übersprungen): %s. Bei Bedarf data_prep.plz_prefix setzen.",
+                label, len(_collide), sorted(_collide)[:10],
+            )
+            feat_cols = [c for c in feat_cols if c not in df.columns]
+        if not feat_cols:
+            self._logger.warning(
+                "PLZ-Anreicherung (%s): keine anspielbaren Feature-Spalten übrig — Daten unverändert.",
+                label,
+            )
+            return df
+
+        left_key = self._normalize_plz_key(df[key])
+        n_before = len(df)
+        merged = df.copy()
+        merged[_join] = left_key
+        merged = merged.merge(ref[[_join] + feat_cols], on=_join, how="left")
+        merged = merged.drop(columns=[_join])
+        if len(merged) != n_before:
+            raise RuntimeError(
+                "PLZ-Join hat die Zeilenzahl verändert — das darf nach der "
+                "Schlüssel-Deduplizierung des Referenzdatensatzes nicht passieren."
+            )
+
+        _ref_keys = set(ref[_join].dropna().tolist())
+        matched = int(left_key.isin(_ref_keys).sum())
+        rate = (matched / n_before) if n_before else 0.0
+        _log = self._logger.warning if rate < 0.9 else self._logger.info
+        _log(
+            "PLZ-Anreicherung (%s): %d Spalte(n) angespielt (Referenz: %d Zeilen, %d eindeutige "
+            "Schlüssel). Treffer: %d/%d Zeilen (%.1f%%)%s",
+            label, len(feat_cols), n_ref_raw, len(ref), matched, n_before, 100.0 * rate,
+            "." if rate >= 0.9 else " — NIEDRIGE Trefferquote: Schlüsselformat prüfen "
+            "(führende Nullen? richtige Spalte? plz_ref_column nötig?).",
+        )
+
+        if label == "Train":
+            # _kgs8_added_cols trägt historisch bedingt ALLE Anreicherungs-
+            # Spalten (Force-Include in der Feature-Extraktion).
+            self._kgs8_added_cols = list(getattr(self, "_kgs8_added_cols", []) or []) + list(feat_cols)
+            self._plz_info = {
+                "file": str(dp.plz_file),
+                "column": key,
+                "ref_rows": int(len(ref)),
+                "features_added": int(len(feat_cols)),
+                "match_rate": round(float(rate), 4),
+                "added_columns": list(feat_cols)[:200],
+            }
+        if dp.log_to_mlflow:
+            try:
+                import mlflow
+                if label == "Train":
+                    mlflow.log_param("plz_file", str(dp.plz_file))
+                    mlflow.log_metric("plz_features_added", len(feat_cols))
+                    mlflow.log_metric("plz_match_rate", rate)
+                else:
+                    mlflow.log_metric("plz_match_rate_eval", rate)
+            except Exception:
+                pass
+        return merged
+
+    def _geo_default_mapping_path(self) -> Path:
+        """Pfad der mitgelieferten PLZ↔KGS8-Zuordnungstabelle im Paket."""
+        return Path(__file__).resolve().parents[1] / "data" / "geo" / "plz_kgs8_zuordnung.parquet"
+
+    def _geo_load_cardinalities(self, dp, left_plz: pd.Series, left_kgs8: pd.Series, *, label: str):
+        """Kardinalitäten für die finer-Entscheidung: je PLZ die Zahl der
+        überspannten Gemeinden, je KGS8 die Zahl der eigenen PLZ.
+
+        Quelle (in dieser Reihenfolge): explizite geo_mapping_file → mit-
+        gelieferte Tabelle → Fallback auf die in den TRAININGSDATEN
+        beobachteten (PLZ, KGS8)-Paare (laute Warnung; für Eval eingefroren).
+        Rückgabe: (dict_plz→n_kgs8, dict_kgs8→n_plz, quelle_als_text)."""
+        if label != "Train" and getattr(self, "_geo_card", None) is not None:
+            return self._geo_card
+        mpath = dp.geo_mapping_file or self._geo_default_mapping_path()
+        src_txt = None
+        d_plz = d_kgs = None
+        try:
+            p = Path(str(mpath))
+            if p.is_file():
+                m = pd.read_parquet(p) if p.suffix.lower() in (".parquet", ".pq") else pd.read_csv(p, dtype=str)
+                m.columns = [str(c).upper() for c in m.columns]
+                need = {"PLZ", "KGS8", "N_KGS8_JE_PLZ", "N_PLZ_JE_KGS8"}
+                if not need.issubset(set(m.columns)):
+                    raise ValueError(
+                        f"Zuordnungstabelle '{p}' hat nicht die erwarteten Spalten {sorted(need)} "
+                        f"(gefunden: {list(m.columns)[:10]})."
+                    )
+                m["PLZ"] = self._normalize_plz_key(m["PLZ"])
+                m["KGS8"] = self._normalize_kgs8_key(m["KGS8"])
+                d_plz = m.groupby("PLZ")["N_KGS8_JE_PLZ"].max().astype(int).to_dict()
+                d_kgs = m.groupby("KGS8")["N_PLZ_JE_KGS8"].max().astype(int).to_dict()
+                src_txt = f"Zuordnungstabelle {p.name} ({len(m)} Paare)"
+            elif dp.geo_mapping_file:
+                raise ValueError(
+                    f"data_prep.geo_mapping_file '{mpath}' existiert nicht. Pfad korrigieren "
+                    "oder Feld leeren (dann gilt die mitgelieferte Tabelle bzw. der Train-Fallback)."
+                )
+        except ValueError:
+            raise
+        except Exception:
+            self._logger.warning(
+                "Geo-Zuordnungstabelle '%s' konnte nicht gelesen werden — Fallback auf "
+                "beobachtete Trainings-Paare.", mpath, exc_info=True,
+            )
+        if d_plz is None:
+            pairs = pd.DataFrame({"PLZ": left_plz, "KGS8": left_kgs8}).dropna().drop_duplicates()
+            d_plz = pairs.groupby("PLZ")["KGS8"].nunique().to_dict()
+            d_kgs = pairs.groupby("KGS8")["PLZ"].nunique().to_dict()
+            src_txt = f"beobachtete Trainings-Paare ({len(pairs)})"
+            self._logger.warning(
+                "Geo-Anreicherung: keine Zuordnungstabelle verfügbar — die PLZ↔KGS8-Kardinalitäten "
+                "kommen aus den %d beobachteten Trainings-Paaren. Bei kleinen Stichproben unterschätzt "
+                "das die wahren Werte; mitgelieferte Tabelle: scripts/build_plz_kgs8_mapping.py.",
+                len(pairs),
+            )
+        self._geo_card = (d_plz, d_kgs, src_txt)
+        return self._geo_card
+
+    def _enrich_with_geo_finer(self, df: pd.DataFrame, dp, *, label: str) -> pd.DataFrame:
+        """Kombinierte Geo-Anreicherung: pro Sample die lokal FEINERE Quelle.
+
+        Stadt-Fall (Gemeinde hat mehr PLZ, als die PLZ Gemeinden überspannt)
+        → PLZ-Referenz; Land-Fall → KGS8-Referenz; Gleichstand → geo_tie_source.
+        Beide Referenzen müssen dieselben Feature-Spalten tragen (Schnittmenge,
+        Warnung bei Differenzen). Hat die gewählte Quelle für ein Sample keinen
+        Treffer, greift die jeweils andere; ohne beide bleibt NaN. Zusätzlich
+        entsteht GEO_SOURCE (plz|kgs8|none) als kategoriales Feature."""
+        for field, val in (("kgs8_file", dp.kgs8_file), ("plz_file", dp.plz_file)):
+            if not val or not str(val).strip():
+                raise ValueError(
+                    f"Kombinierte Geo-Anreicherung ist aktiviert (kgs8_enrich + plz_enrich), "
+                    f"aber data_prep.{field} ist nicht gesetzt."
+                )
+        kkey = str(dp.kgs8_column or "KGS8").upper()
+        pkey = str(dp.plz_column or "PLZ").upper()
+        for k, what in ((kkey, "kgs8_column"), (pkey, "plz_column")):
+            if k not in df.columns:
+                raise ValueError(
+                    f"Geo-Anreicherung ({label}): Schlüsselspalte '{k}' nicht in den eingelesenen "
+                    f"Daten (data_prep.{what}). Verfügbare Spalten (Auszug): {list(df.columns)[:20]}."
+                )
+
+        refK = self._load_geo_reference(dp.kgs8_file, which="KGS8", field="kgs8_file")
+        refP = self._load_geo_reference(dp.plz_file, which="PLZ", field="plz_file")
+        krefkey = str(dp.kgs8_ref_column or dp.kgs8_column or "KGS8").upper()
+        prefkey = str(dp.plz_ref_column or dp.plz_column or "PLZ").upper()
+        for rk, ref, f in ((krefkey, refK, dp.kgs8_file), (prefkey, refP, dp.plz_file)):
+            if rk not in ref.columns:
+                raise ValueError(
+                    f"Geo-Anreicherung: Schlüsselspalte '{rk}' nicht im Referenzdatensatz '{f}'. "
+                    f"Verfügbare Spalten (Auszug): {list(ref.columns)[:20]}."
+                )
+
+        _jk, _jp = "__GEOK__", "__GEOP__"
+        refK = refK.copy(); refK[_jk] = self._normalize_kgs8_key(refK[krefkey])
+        refP = refP.copy(); refP[_jp] = self._normalize_plz_key(refP[prefkey])
+        refK = refK[refK[_jk].notna()].drop_duplicates(subset=[_jk], keep="first")
+        refP = refP[refP[_jp].notna()].drop_duplicates(subset=[_jp], keep="first")
+
+        featsK = set(refK.columns) - {_jk, krefkey}
+        featsP = set(refP.columns) - {_jp, prefkey}
+        common = sorted(featsK & featsP)
+        if featsK != featsP:
+            self._logger.warning(
+                "Geo-Anreicherung: Feature-Spalten der Referenzen unterscheiden sich — verwendet "
+                "wird die Schnittmenge (%d Spalten). Nur in KGS8-Referenz: %s | nur in PLZ-Referenz: %s",
+                len(common), sorted(featsK - featsP)[:10], sorted(featsP - featsK)[:10],
+            )
+        if not common:
+            raise ValueError(
+                "Kombinierte Geo-Anreicherung: Die beiden Referenzdatensätze haben KEINE gemeinsamen "
+                "Feature-Spalten — pro Sample eine Quelle wählen setzt gleiche Spalten voraus. "
+                "Spaltennamen angleichen oder nur eine Anreicherung aktivieren."
+            )
+
+        prefix = str(dp.kgs8_prefix or "").upper()
+        out_names = {c: f"{prefix}{c}" for c in common}
+        _collide = [out_names[c] for c in common if out_names[c] in df.columns]
+        if _collide:
+            self._logger.warning(
+                "Geo-Anreicherung (%s): %d Spalte(n) existieren bereits und werden NICHT "
+                "überschrieben: %s. Bei Bedarf data_prep.kgs8_prefix setzen.",
+                label, len(_collide), sorted(_collide)[:10],
+            )
+            common = [c for c in common if out_names[c] not in df.columns]
+        if not common:
+            self._logger.warning(
+                "Geo-Anreicherung (%s): keine anspielbaren Feature-Spalten übrig — Daten unverändert.",
+                label,
+            )
+            return df
+
+        left_k = self._normalize_kgs8_key(df[kkey])
+        left_p = self._normalize_plz_key(df[pkey])
+        d_plz, d_kgs, card_src = self._geo_load_cardinalities(dp, left_p, left_k, label=label)
+
+        n_plz_je_kgs8 = left_k.map(d_kgs).fillna(1).astype(int)   # wie viele PLZ hat die Gemeinde
+        n_kgs8_je_plz = left_p.map(d_plz).fillna(1).astype(int)   # wie viele Gemeinden überspannt die PLZ
+        tie = str(dp.geo_tie_source or "kgs8")
+        src = np.where(n_plz_je_kgs8 > n_kgs8_je_plz, "plz",
+                       np.where(n_kgs8_je_plz > n_plz_je_kgs8, "kgs8", tie))
+        hit_p = left_p.isin(set(refP[_jp].tolist())).to_numpy()
+        hit_k = left_k.isin(set(refK[_jk].tolist())).to_numpy()
+        src = np.where((src == "plz") & ~hit_p & hit_k, "kgs8", src)
+        src = np.where((src == "kgs8") & ~hit_k & hit_p, "plz", src)
+        src = np.where(~hit_p & ~hit_k, "none", src)
+        src = pd.Series(src, index=df.index)
+
+        n_before = len(df)
+        merged = df.copy()
+        merged[_jk], merged[_jp] = left_k, left_p
+        refK2 = refK[[_jk] + list(common)].rename(columns={c: c + "__GK" for c in common})
+        refP2 = refP[[_jp] + list(common)].rename(columns={c: c + "__GP" for c in common})
+        merged = merged.merge(refK2, on=_jk, how="left").merge(refP2, on=_jp, how="left")
+        if len(merged) != n_before:
+            raise RuntimeError("Geo-Join hat die Zeilenzahl verändert — Referenzen sind dedupliziert, "
+                               "das darf nicht passieren.")
+        merged.index = df.index
+        use_plz = (src == "plz").to_numpy()
+        for c in common:
+            vals = merged[c + "__GK"].where(~use_plz, merged[c + "__GP"])
+            merged[out_names[c]] = vals
+        merged = merged.drop(columns=[_jk, _jp] + [c + "__GK" for c in common] + [c + "__GP" for c in common])
+
+        feat_cols = [out_names[c] for c in common]
+        geo_src_col = f"{prefix}GEO_SOURCE"
+        if geo_src_col in merged.columns:
+            self._logger.warning(
+                "Geo-Anreicherung: Spalte '%s' existiert bereits — Herkunfts-Flag wird NICHT "
+                "geschrieben (Kollision).", geo_src_col,
+            )
+        else:
+            merged[geo_src_col] = src.astype(str)
+            feat_cols = feat_cols + [geo_src_col]
+
+        counts = src.value_counts().to_dict()
+        rate = float((src != "none").mean()) if n_before else 0.0
+        _log = self._logger.warning if rate < 0.9 else self._logger.info
+        _log(
+            "Geo-Anreicherung (%s, genauere Ebene je Sample): %d Spalte(n) angespielt. Quelle je "
+            "Sample: %s. Kardinalitäten: %s. Treffer gesamt: %.1f%%%s",
+            label, len(feat_cols), {k: int(v) for k, v in counts.items()}, card_src, 100.0 * rate,
+            "." if rate >= 0.9 else " — NIEDRIGE Trefferquote: Schlüsselformate prüfen.",
+        )
+
+        if label == "Train":
+            self._kgs8_added_cols = list(getattr(self, "_kgs8_added_cols", []) or []) + list(feat_cols)
+            self._geo_info = {
+                "mode": "finer",
+                "kgs8_file": str(dp.kgs8_file),
+                "plz_file": str(dp.plz_file),
+                "cardinality_source": card_src,
+                "tie_source": tie,
+                "features_added": int(len(feat_cols)),
+                "source_counts": {k: int(v) for k, v in counts.items()},
+                "match_rate": round(rate, 4),
+                "added_columns": list(feat_cols)[:200],
+            }
+        if dp.log_to_mlflow:
+            try:
+                import mlflow
+                suffix = "" if label == "Train" else "_eval"
+                mlflow.log_metric(f"geo_match_rate{suffix}", rate)
+                if label == "Train":
+                    mlflow.log_param("geo_source_mode", "finer")
+                    for k in ("plz", "kgs8", "none"):
+                        mlflow.log_metric(f"geo_source_{k}", int(counts.get(k, 0)))
+            except Exception:
+                pass
+        return merged
+
+    def _apply_geo_enrichment(self, df: pd.DataFrame, dp, *, label: str) -> pd.DataFrame:
+        """Weiche der Geo-Anreicherung: KGS8 solo | PLZ solo | kombiniert.
+        Bei beiden aktiven Anreicherungen entscheidet geo_source_mode
+        ("finer" = Default; "kgs8"/"plz" erzwingen eine Quelle)."""
+        k_on = bool(getattr(dp, "kgs8_enrich", False))
+        p_on = bool(getattr(dp, "plz_enrich", False))
+        if k_on and p_on:
+            mode = str(getattr(dp, "geo_source_mode", "finer") or "finer")
+            if mode == "kgs8":
+                return self._enrich_with_kgs8(df, dp, label=label)
+            if mode == "plz":
+                return self._enrich_with_plz(df, dp, label=label)
+            return self._enrich_with_geo_finer(df, dp, label=label)
+        if k_on:
+            return self._enrich_with_kgs8(df, dp, label=label)
+        if p_on:
+            return self._enrich_with_plz(df, dp, label=label)
+        return df
+
+    # ── Datetime-Features ──────────────────────────────────────────────
+    _DT_LOCAL_TZ = "Europe/Berlin"
+
+    def _dt_build_plan(self, df: pd.DataFrame, dp) -> dict:
+        """Erstellt den Extraktionsplan auf den TRAIN-Daten.
+
+        Je Spalte: Rolle (production/analysis/drop) und die konkreten
+        Ableitungen. Der Plan wird für die Eval-Daten 1:1 wiederverwendet,
+        damit Train und External-Eval exakt dieselben Spalten erzeugen."""
+        prod_req = {str(c).upper() for c in (dp.datetime_production or [])}
+        ana_req = {str(c).upper() for c in (dp.datetime_analysis or [])}
+        listed = prod_req | ana_req
+        # Kandidaten: echte datetime64-Spalten (Parquet/SAS) + explizit
+        # gelistete String-Spalten (CSV liest Datumsangaben als object).
+        # Ist eine explizite features-Liste gesetzt, zählt die DEFAULT-Rolle
+        # nur noch für dort ausgewählte Spalten — in der Feature-Auswahl
+        # abgewählte Spalten werden von der Datetime-Logik nicht mehr
+        # betrachtet. Explizite Listung gewinnt (bewusste Entscheidung).
+        _feat_sel = {str(f).upper() for f in (dp.features or [])} if dp.features else None
+        cand = [c for c in df.columns
+                if str(c).upper() in listed
+                or (pd.api.types.is_datetime64_any_dtype(df[c])
+                    and (_feat_sel is None or str(c).upper() in _feat_sel))]
+        plan, skipped = {}, []
+        for col in cand:
+            cu = str(col).upper()
+            # In BEIDEN Listen → beide Rollen (Zyklik in X + Kohorte im
+            # Seitenkanal); sonst Einzelrolle bzw. Default.
+            role = ("both" if (cu in prod_req and cu in ana_req)
+                    else "production" if cu in prod_req
+                    else "analysis" if cu in ana_req
+                    else str(dp.datetime_default_role or "analysis"))
+            is_dt = pd.api.types.is_datetime64_any_dtype(df[col])
+            if not is_dt:
+                parsed = pd.to_datetime(df[col], errors="coerce", format="mixed", dayfirst=True)
+                _nn = int(df[col].notna().sum())
+                ok = int(parsed.notna().sum())
+                if _nn > 0 and ok / _nn < 0.9:
+                    skipped.append(col)
+                    self._logger.warning(
+                        "Datetime-Features: Spalte '%s' ist gelistet, aber nur %.0f%% der Werte "
+                        "sind als Datum lesbar — Spalte wird übersprungen (bleibt unverändert).",
+                        col, 100.0 * ok / max(_nn, 1),
+                    )
+                    continue
+            if role == "drop":
+                plan[col] = {"role": "drop", "prod": [], "ana": [], "parse": not is_dt}
+                continue
+            ts = df[col] if is_dt else pd.to_datetime(df[col], errors="coerce", format="mixed", dayfirst=True)
+            if getattr(ts.dt, "tz", None) is not None:
+                ts = ts.dt.tz_convert(self._DT_LOCAL_TZ).dt.tz_localize(None)
+            has_time = bool((ts.dropna().dt.normalize() != ts.dropna()).any())
+            # Produktions-Set hängt an der AUSSPIELUNGSART (global, eine
+            # Variante für alle Zeitspalten). Staleness-Regel: nutzbar ist
+            # ein Kalendermerkmal, wenn seine Periode deutlich länger ist
+            # als der Score-Erneuerungstakt.
+            #   api   → Situation des Ereignisses ist beim Scoring bekannt:
+            #           volle Zyklik (Monat, Wochentag, Wochenende, Uhrzeit).
+            #   batch → Score ist vorberechnet; Uhrzeit/Wochentag des
+            #           künftigen Ereignisses sind unbekannt — nur träge
+            #           Kalenderposition (Monat, Quartal).
+            mode = str(getattr(dp, "datetime_scoring_mode", "") or "")
+            if role in ("production", "both"):
+                if mode not in ("api", "batch"):
+                    raise ValueError(
+                        "data_prep.datetime_scoring_mode (api | batch) muss gesetzt sein, sobald "
+                        f"eine Zeitspalte die Rolle production/both hat (hier: '{col}'). Die "
+                        "Ausspielungsart bestimmt, welche Ableitungen beim Scoring überhaupt "
+                        "verfügbar sind: api = Score im Moment des Ereignisses (volle Zyklik "
+                        "inkl. Uhrzeit/Wochentag), batch = vorberechneter Score (nur träge "
+                        "Kalendermerkmale _MONTH/_QUARTER — Uhrzeit/Wochentag des künftigen "
+                        "Ereignisses sind beim Batch-Lauf unbekannt)."
+                    )
+                _prod_set = (["MONTH", "DAY_OF_WEEK", "IS_WEEKEND"] + (["HOUR_OF_DAY"] if has_time else [])
+                             if mode == "api" else ["MONTH", "QUARTER"])
+            else:
+                _prod_set = []
+            _ana_full = ["YEAR", "QUARTER", "MONTH", "YEAR_MONTH"]
+            if role == "production":
+                prod, ana = _prod_set, []
+            elif role == "analysis":
+                prod, ana = [], _ana_full
+            else:  # both — Analyse-Teil ohne Doppelanlage zum Produktions-Teil
+                prod = _prod_set
+                ana = [d for d in _ana_full if d not in _prod_set]
+            plan[col] = {"role": role, "prod": prod, "ana": ana, "parse": not is_dt}
+        return {"columns": plan, "skipped": skipped}
+
+    def _engineer_datetime_features(self, df: pd.DataFrame, dp, *, label: str) -> pd.DataFrame:
+        """Extrahiert Datetime-Features nach Plan und verwirft die Rohspalten.
+
+        Train baut den Plan (self._dt_plan) und registriert Produktions-
+        (self._dt_prod_cols, werden zwingend Features) und Analyse-Spalten
+        (self._dt_analysis_cols, landen in analysis_columns.parquet statt X).
+        Eval wendet exakt denselben Plan an."""
+        if label == "Train":
+            self._dt_plan = self._dt_build_plan(df, dp)
+            self._dt_prod_cols, self._dt_analysis_cols = [], []
+        plan = getattr(self, "_dt_plan", None) or {"columns": {}, "skipped": []}
+        made_prod, made_ana, dropped = [], [], []
+        for col, spec in plan["columns"].items():
+            if col not in df.columns:
+                if label != "Train":
+                    self._logger.warning(
+                        "Datetime-Features (%s): Spalte '%s' fehlt in den Eval-Daten — "
+                        "abgeleitete Spalten bleiben dort leer (Preprocessor füllt auf).",
+                        label, col,
+                    )
+                continue
+            if spec["role"] == "drop":
+                df = df.drop(columns=[col])
+                dropped.append(col)
+                continue
+            ts = df[col]
+            if spec["parse"] or not pd.api.types.is_datetime64_any_dtype(ts):
+                ts = pd.to_datetime(ts, errors="coerce", format="mixed", dayfirst=True)
+            if getattr(ts.dt, "tz", None) is not None:
+                ts = ts.dt.tz_convert(self._DT_LOCAL_TZ).dt.tz_localize(None)
+            cu = str(col).upper()
+            for d, _is_prod in [(x, True) for x in spec["prod"]] + [(x, False) for x in spec["ana"]]:
+                name = f"{cu}_{d}"
+                if name in df.columns:
+                    self._logger.warning(
+                        "Datetime-Features (%s): Zielspalte '%s' existiert bereits — wird NICHT "
+                        "überschrieben (Ableitung übersprungen).", label, name,
+                    )
+                    continue
+                if d == "MONTH":
+                    df[name] = ts.dt.month.astype("float64")
+                elif d == "DAY_OF_WEEK":
+                    df[name] = ts.dt.dayofweek.add(1).astype("float64")   # ISO: Mo=1 … So=7
+                elif d == "IS_WEEKEND":
+                    df[name] = (ts.dt.dayofweek >= 5).astype("float64").where(ts.notna())
+                elif d == "HOUR_OF_DAY":
+                    df[name] = ts.dt.hour.astype("float64")
+                elif d == "YEAR":
+                    df[name] = ts.dt.year.astype("float64")
+                elif d == "QUARTER":
+                    df[name] = ts.dt.quarter.astype("float64")
+                elif d == "YEAR_MONTH":
+                    df[name] = ts.dt.strftime("%Y-%m")
+                if label == "Train":
+                    (made_prod if _is_prod else made_ana).append(name)
+            df = df.drop(columns=[col])
+            dropped.append(col)
+        if label == "Train":
+            if str(getattr(dp, "datetime_scoring_mode", "") or "") == "batch" and made_prod:
+                self._logger.info(
+                    "Datetime-Features: Ausspielungsart batch — Produktions-Set auf träge "
+                    "Kalendermerkmale beschränkt (%s). Uhrzeit/Wochentag des künftigen "
+                    "Ereignisses sind beim vorberechneten Score unbekannt und werden "
+                    "bewusst nicht abgeleitet.", made_prod,
+                )
+            self._dt_prod_cols = made_prod
+            self._dt_analysis_cols = made_ana
+            self._dt_info = {
+                "scoring_mode": getattr(dp, "datetime_scoring_mode", None),
+                "columns": {c: s["role"] for c, s in plan["columns"].items()},
+                "production_features": made_prod,
+                "analysis_features": made_ana,
+                "dropped_raw": dropped,
+                "skipped_unparseable": list(plan["skipped"]),
+            }
+            self._logger.info(
+                "Datetime-Features (Train): %d Spalte(n) verarbeitet → %d Produktions-Features, "
+                "%d Analyse-Spalten, Rohspalten verworfen: %s",
+                len(plan["columns"]), len(made_prod), len(made_ana), dropped,
+            )
+            if dp.log_to_mlflow:
+                try:
+                    import mlflow
+                    mlflow.log_metric("datetime_production_features", len(made_prod))
+                    mlflow.log_metric("datetime_analysis_features", len(made_ana))
+                except Exception:
+                    pass
+        return df
+
     def run(self) -> DataPrepOutputs:
         dp = self.dp
         out_dir = Path(dp.output_path)
@@ -682,6 +1398,18 @@ class DataPrepPipeline:
 
         _progress("Dateien einlesen")
         df = self._read_files()
+
+        # ── KGS8-Anreicherung (optional): Regional-Features je Sample anspielen ──
+        # Direkt nach dem Einlesen (reiner Spalten-Join, Zeilenzahl unverändert),
+        # damit alle Folgeschritte (Dedup, Balance, Feature-Extraktion, Eval-
+        # Transformation) die angespielten Spalten bereits sehen.
+        if dp.kgs8_enrich or dp.plz_enrich:
+            df = self._apply_geo_enrichment(df, dp, label="Train")
+
+        # ── Datetime-Features (optional): nach der Anreicherung, vor allen
+        # zeilenverändernden Schritten — reiner Spalten-Umbau.
+        if dp.datetime_features:
+            df = self._engineer_datetime_features(df, dp, label="Train")
 
         _progress("Deduplizierung")
         # Provenienz: Original-Zeilennummer INNERHALB der jeweiligen Quelldatei
@@ -943,6 +1671,21 @@ class DataPrepPipeline:
             if dp.group_column:
                 exclude_cols.add(str(dp.group_column).upper())
                 exclude_cols.add(str(dp.group_column))
+            # Bei aktiver KGS8-Anreicherung ist die Schlüsselspalte eine
+            # Join-ID, kein Feature (8-stelliger Gemeindeschlüssel — als Zahl
+            # sinnfrei, als Kategorie hochkardinal); analog zu Dedup-/Gruppen-
+            # ID. Nur im Automatik-Modus: Bei Feature-Dictionary oder
+            # expliziter features-Liste entscheidet weiterhin der Nutzer.
+            # Ohne kgs8_enrich bleibt das Verhalten unverändert (keine
+            # stille Änderung bestehender Läufe).
+            if dp.kgs8_enrich:
+                exclude_cols.add(str(dp.kgs8_column or "KGS8").upper())
+            if getattr(dp, "plz_enrich", False):
+                exclude_cols.add(str(dp.plz_column or "PLZ").upper())
+            # Datetime-ANALYSE-Spalten sind bewusst keine Features (absolute
+            # Zeit = Scoring-out-of-range + Wellen-Proxy) — sie landen in
+            # analysis_columns.parquet neben X/Y/T.
+            exclude_cols.update(getattr(self, "_dt_analysis_cols", []) or [])
             available_features = [c for c in df.columns if c not in exclude_cols]
             X = df[available_features].copy()
             categorical_columns = []
@@ -965,6 +1708,28 @@ class DataPrepPipeline:
             # External-Eval-Transformation wiederverwendet — sonst bekäme
             # X_eval die Spalte, die X nicht mehr hat (Feature-Mismatch).
             available_features = [c for c in available_features if str(c).upper() != _gcol_x]
+
+        # ── In der DataPrep ERZEUGTE Spalten sind IMMER Features ──
+        # KGS8-Anreicherung und Datetime-Produktions-Ableitungen: Feature-
+        # Dictionary und explizite features-Liste können die frisch erzeugten
+        # Spalten nicht kennen — sie werden hier zwingend aufgenommen;
+        # exclude_features (unten) kann einzelne weiterhin gezielt
+        # ausschließen. Kategorisch-Erkennung per dtype-Heuristik, da das
+        # Dictionary keinen LEVEL-Eintrag dafür hat.
+        _kgs8_cols = (list(getattr(self, "_kgs8_added_cols", []) or [])
+                      + list(getattr(self, "_dt_prod_cols", []) or []))
+        if _kgs8_cols:
+            _kadd = [c for c in _kgs8_cols if c in df.columns and c not in X.columns]
+            for _c in _kadd:
+                X[_c] = df[_c]
+            available_features = list(available_features) + [c for c in _kadd if c not in available_features]
+            _kadd_cat = [c for c in _kadd if str(X[c].dtype) in ("object", "category", "string")]
+            if _kadd_cat:
+                categorical_columns = list(categorical_columns) + [c for c in _kadd_cat if c not in categorical_columns]
+            self._logger.info(
+                "KGS8-Anreicherung: %d angespielte Spalte(n) als Features aufgenommen (%d kategorisch per dtype).",
+                len(_kadd), len(_kadd_cat),
+            )
 
         if dp.score_as_feature and score_col and score_col in df.columns:
             X[score_col] = df[score_col]
@@ -1098,6 +1863,22 @@ class DataPrepPipeline:
 
                 mlflow.log_param("binary_target_conversion", "Target converted to binary (0/1)")
 
+        # ── Wächter: rohe Datetime-Spalten unter den Features ──
+        # Rohe Zeitstempel sind für die Modelle unbrauchbar (und bei aktiver
+        # Extraktion wären sie längst zerlegt und verworfen). Hierher kommt
+        # eine Spalte nur, wenn datetime_features AUS ist oder sie der
+        # Datetime-Logik entzogen wurde — laut erinnern: bearbeiten
+        # (Extraktion aktivieren) oder abwählen.
+        _raw_dt_in_x = [c for c in X.columns if pd.api.types.is_datetime64_any_dtype(X[c])]
+        if _raw_dt_in_x:
+            self._logger.warning(
+                "%d rohe Datetime-Spalte(n) unter den Features: %s — rohe Zeitstempel sind für "
+                "die Modelle unbrauchbar. Entweder data_prep.datetime_features aktivieren "
+                "(zerlegt sie in nutzbare Ableitungen und verwirft die Rohspalte) oder die "
+                "Spalte(n) aus der Feature-Auswahl nehmen.",
+                len(_raw_dt_in_x), _raw_dt_in_x,
+            )
+
         _progress("Preprocessing (Encoding, NaN)")
         preproc = fit_preprocessor(X, categorical_columns, fill_na_method=dp.fill_na_method)
         Xp = preproc.transform(X)
@@ -1116,6 +1897,7 @@ class DataPrepPipeline:
         # sie in diesem Run erzeugt wurden. Ohne Cleanup würden veraltete Dateien
         # aus früheren Runs persistieren und Length-Mismatches verursachen.
         for _stale in ["S.parquet", "eval_mask.npy", "groups.parquet",
+                       "analysis_columns.parquet", "analysis_columns_eval.parquet",
                        "X_eval.parquet", "T_eval.parquet", "Y_eval.parquet", "S_eval.parquet"]:
             _stale_path = out_dir / _stale
             if _stale_path.exists():
@@ -1155,6 +1937,21 @@ class DataPrepPipeline:
                     )
                 else:
                     self._logger.warning("groups übersprungen (Längen-Mismatch %d != %d).", len(_gvals), len(Xp))
+            # Datetime-ANALYSE-Spalten: neben X/Y/T, nie in X — nutzbar als
+            # evaluation.benchmark_segments (die Analyse erkennt die Datei).
+            _acols = [c for c in (getattr(self, "_dt_analysis_cols", []) or []) if c in df.columns]
+            if _acols:
+                if len(df) == len(Xp):
+                    pd.DataFrame({c: df[c].to_numpy() for c in _acols}, index=Xp.index).to_parquet(
+                        out_dir / "analysis_columns.parquet")
+                    self._logger.info(
+                        "analysis_columns.parquet gespeichert (%d Zeilen, Spalten: %s) — reine "
+                        "Analyse-Spalten, z. B. für evaluation.benchmark_segments (Effekt je "
+                        "Kohorte/Zeitscheibe); werden nie Modell-Features.",
+                        len(df), _acols,
+                    )
+                else:
+                    self._logger.warning("analysis_columns übersprungen (Längen-Mismatch %d != %d).", len(df), len(Xp))
         except ImportError as e:
             raise ImportError(
                 "X.parquet konnte nicht geschrieben werden, weil kein Parquet-Engine verfügbar ist. "
@@ -1202,6 +1999,14 @@ class DataPrepPipeline:
             _progress("Eval-Daten transformieren")
             try:
                 df_eval = self._read_files(file_paths=dp.eval_data_path, merge_only=True)
+                # KGS8-Anreicherung auch für den externen Eval-Datensatz —
+                # X_eval wird unten aus available_features gebaut und braucht
+                # dieselben angespielten Spalten wie X (sonst Feature-Mismatch).
+                if dp.kgs8_enrich or dp.plz_enrich:
+                    df_eval = self._apply_geo_enrichment(df_eval, dp, label="Eval")
+                # Datetime-Features nach dem Train-Plan — identische Spalten.
+                if dp.datetime_features:
+                    df_eval = self._engineer_datetime_features(df_eval, dp, label="Eval")
                 # Gruppen-Überschneidung Train↔Eval prüfen: Gruppen-Folds schützen
                 # nur die interne CV — liegt dieselbe Gruppe (z. B. Partner) in
                 # Train- UND Eval-Daten, bleibt das ein Leakage-Kanal, den kein
@@ -1249,6 +2054,12 @@ class DataPrepPipeline:
 
                 # Eval-Artefakte speichern
                 Xp_eval.to_parquet(out_dir / "X_eval.parquet")
+                _acols_ev = [c for c in (getattr(self, "_dt_analysis_cols", []) or []) if c in df_eval.columns]
+                if _acols_ev and len(df_eval) == len(Xp_eval):
+                    pd.DataFrame({c: df_eval[c].to_numpy() for c in _acols_ev}, index=Xp_eval.index).to_parquet(
+                        out_dir / "analysis_columns_eval.parquet")
+                    self._logger.info("analysis_columns_eval.parquet gespeichert (%d Zeilen, Spalten: %s).",
+                                      len(df_eval), _acols_ev)
                 pd.DataFrame({"T": T_eval}, index=Xp_eval.index).to_parquet(out_dir / "T_eval.parquet")
                 pd.DataFrame({"Y": Y_eval}, index=Xp_eval.index).to_parquet(out_dir / "Y_eval.parquet")
                 if S_eval is not None:
@@ -1282,6 +2093,21 @@ class DataPrepPipeline:
             # Datei (ein Name pro Zeile) — schneller optisch greifbar als die
             # YAML-Kopie und in Git zeilenweise diffbar. Für Retraining kann
             # die Liste 1:1 wieder als exclude_features übernommen werden.
+            # KGS8-Anreicherungs-Ergebnis in die Config-Kopie: Report und
+            # Nachvollziehbarkeit (welche Spalten, welche Trefferquote).
+            _pinfo = getattr(self, "_plz_info", None)
+            if _pinfo:
+                dp_cfg_dict["data_prep"]["plz_info"] = dict(_pinfo)
+            _ginfo = getattr(self, "_geo_info", None)
+            if _ginfo:
+                dp_cfg_dict["data_prep"]["geo_info"] = dict(_ginfo)
+            _kinfo = getattr(self, "_kgs8_info", None)
+            if _kinfo:
+                dp_cfg_dict["data_prep"]["kgs8_info"] = dict(_kinfo)
+            # Datetime-Extraktions-Ergebnis in die Config-Kopie (Report/Nachvollzug).
+            _dtinfo = getattr(self, "_dt_info", None)
+            if _dtinfo:
+                dp_cfg_dict["data_prep"]["datetime_info"] = dict(_dtinfo)
             _applied = getattr(self, "_exclude_applied", None)
             if _applied is not None:
                 # Wirkung dokumentieren (Eingabeliste steht als exclude_features

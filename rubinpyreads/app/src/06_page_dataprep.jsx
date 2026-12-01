@@ -2,6 +2,7 @@ const PDataPrep = ({dp,setDp,cfg,setCfg,setPg,onDpDone}) => {
   const [simCols,setSimCols] = useState(null);
   const [dictInputs, setDictInputs] = useState(null);
   const [featureFilter, setFeatureFilter] = useState("");
+  const [dtAddText, setDtAddText] = useState("");
   const [dpRunning,setDpRunning] = useState(false);
   const [dpDone,setDpDone] = useState(false);
   const [dpProgress,setDpProgress] = useState(0);
@@ -19,7 +20,7 @@ const PDataPrep = ({dp,setDp,cfg,setCfg,setPg,onDpDone}) => {
   useEffect(() => { if(onDpDone) onDpDone(dpDone); }, [dpDone]);
 
   const files = dp.files || [""];
-  const setFiles = (fn) => { setDetectError(null); setApplyError(null); setDp(prev => ({...prev, files: typeof fn==="function" ? fn(prev.files||[""]) : fn, targetValues: [], treatValues: [], detectedCols: null, nanCols: [], colStats: {}})); };
+  const setFiles = (fn) => { setDetectError(null); setApplyError(null); setDp(prev => ({...prev, files: typeof fn==="function" ? fn(prev.files||[""]) : fn, targetValues: [], treatValues: [], detectedCols: null, dtDetected: [], nanCols: [], colStats: {}})); };
   const addFile = () => setFiles(prev => [...prev, ""]);
   const removeFile = (i) => setFiles(prev => prev.filter((_,j)=>j!==i));
   const updateFile = (i,v) => setFiles(prev => prev.map((f,j)=>j===i?v:f));
@@ -47,14 +48,18 @@ const PDataPrep = ({dp,setDp,cfg,setCfg,setPg,onDpDone}) => {
         const tgtU = ((dp.targets||[""])[0]||"Y").toUpperCase();
         const trtU = (dp.treatment||"").toUpperCase();
         const scU = (dp.scoreName||"").toUpperCase();
+        const geoKeyU = new Set([
+          ...(dp.kgs8Enrich ? [(dp.kgs8Col||"KGS8").trim().toUpperCase()] : []),
+          ...(dp.plzEnrich ? [(dp.plzCol||"PLZ").trim().toUpperCase()] : []),
+        ]);
         data.columns.forEach(c => {
-          if(c.toUpperCase()===tgtU || c.toUpperCase()===trtU || (scU && c.toUpperCase()===scU)) sel[c]=false;
+          if(c.toUpperCase()===tgtU || c.toUpperCase()===trtU || (scU && c.toUpperCase()===scU) || geoKeyU.has(c.toUpperCase())) sel[c]=false;
         });
         const defMap = {};
         (data.treat_values||[]).forEach((v,i) => { defMap[v] = i===0 ? 0 : i; });
         const nanDetected = (data.nan_cols||[]).length > 0;
         setCfg(prev => ({...prev, hasNaN: nanDetected, nanCols: data.nan_cols||[]}));
-        setDp(prev => ({...prev, nRows: data.n_rows||0, detectedCols: data.columns, featureSelection: sel, treatValues: data.treat_values||[], treatMap: defMap, colTypes: data.dtypes||{}, targetValues: data.target_values||[], nanCols: data.nan_cols||[], colStats: data.col_stats||{}}));
+        setDp(prev => ({...prev, nRows: data.n_rows||0, detectedCols: data.columns, featureSelection: sel, treatValues: data.treat_values||[], treatMap: defMap, colTypes: data.dtypes||{}, dtDetected: data.datetime_cols||[], targetValues: data.target_values||[], nanCols: data.nan_cols||[], colStats: data.col_stats||{}}));
         setDetecting(false);
         return;
       }
@@ -226,6 +231,26 @@ const PDataPrep = ({dp,setDp,cfg,setCfg,setPg,onDpDone}) => {
   const treatU = (dp.treatment||"").toUpperCase();
   const scoreU = (dp.scoreName||"").toUpperCase();
   const reservedCols = new Set([...allTargetU, treatU, ...(scoreU ? [scoreU] : [])]);
+  // Geo-Schlüsselspalten sind bei aktiver Anreicherung primär Join-IDs:
+  // Beim Aktivieren werden sie in der Feature-Auswahl automatisch ABGEWÄHLT
+  // (kein stilles Hineinrutschen in X), bleiben aber bewusst wieder anhakbar
+  // — wer den Schlüssel zusätzlich als Feature definieren will, darf das.
+  const isGeoKeyCol = (c) => {
+    const cu = String(c).toUpperCase();
+    return (dp.kgs8Enrich && cu === (dp.kgs8Col||"KGS8").trim().toUpperCase())
+        || (dp.plzEnrich && cu === (dp.plzCol||"PLZ").trim().toUpperCase());
+  };
+  // setzt die Auswahl der Schlüsselspalten beim (De-)Aktivieren einer Ebene
+  const _geoSel = (prev, keys, val) => {
+    const sel = {...(prev.featureSelection||{})};
+    const cols = prev.detectedCols||[];
+    keys.forEach(k => {
+      const ku = String(k||"").trim().toUpperCase();
+      const hit = cols.find(c => String(c).toUpperCase() === ku);
+      if (hit !== undefined) sel[hit] = val;
+    });
+    return sel;
+  };
   const selectedCount = simCols ? simCols.filter(c => !reservedCols.has(c) && !isListedExcluded(c) && (dp.featureSelection||{})[c] !== false).length : 0;
   const totalAvail = simCols ? simCols.filter(c => !reservedCols.has(c)).length : 0;
   const types = dp.colTypes || {};
@@ -637,14 +662,15 @@ const PDataPrep = ({dp,setDp,cfg,setCfg,setPg,onDpDone}) => {
             </div>
             {simCols.filter(col => !featureFilter || col.toUpperCase().includes(featureFilter.toUpperCase())).map((col,i) => {
               const isReserved = reservedCols.has(col);
+              const isGeoKey = !isReserved && isGeoKeyCol(col);
               const isListed = !isReserved && isListedExcluded(col);
               const isSelected = !isReserved && !isListed && (dp.featureSelection||{})[col] !== false;
-              const roleLabel = col===treatU?"Treatment":allTargetU.has(col)?"Outcome":col===scoreU?"Score":null;
+              const roleLabel = col===treatU?"Treatment":allTargetU.has(col)?"Outcome":col===scoreU?"Score":isGeoKey?"Join-ID":null;
               const colType = (types[col]) || "num";
               const isNum = colType === "num";
               const st = (dp.colStats||{})[col] || {};
               return (
-                <div key={col} style={{display:"grid",gridTemplateColumns:"44px 1fr 60px 70px 70px 60px",padding:"6px 14px",borderBottom:"1px solid #f5f0f0",background:isReserved?"#fffbeb":isSelected?"#fff":"#fafafa",alignItems:"center",opacity:isReserved?0.5:1}}>
+                <div key={col} style={{display:"grid",gridTemplateColumns:"44px 1fr 60px 70px 70px 60px",padding:"6px 14px",borderBottom:"1px solid #f5f0f0",background:isReserved?"#fffbeb":isGeoKey?"#fffdf4":isSelected?"#fff":"#fafafa",alignItems:"center",opacity:isReserved?0.5:1}}>
                   <div>
                     {!isReserved && (
                       <div onClick={()=>toggleFeature(col)} title={isListed?"Use-Case-Ausschluss (Liste oben) — dort entfernen zum Reaktivieren":undefined} style={{width:18,height:18,borderRadius:4,border:isSelected?"2px solid #9B111E":"2px solid #ccc",background:isListed?"#eee":(isSelected?"#9B111E":"#fff"),cursor:isListed?"not-allowed":"pointer",opacity:isListed?0.55:1,display:"flex",alignItems:"center",justifyContent:"center"}}>
@@ -663,7 +689,7 @@ const PDataPrep = ({dp,setDp,cfg,setCfg,setPg,onDpDone}) => {
                   </div>
                   <span style={{fontSize:11,fontFamily:MONO,color:"#666"}}>{st.n_unique!=null?st.n_unique:"–"}</span>
                   <span style={{fontSize:11,fontFamily:MONO,color:st.null_pct>0?"#cf222e":"#888"}}>{st.null_pct!=null?(st.null_pct>0?st.null_pct+"%":"0%"):"–"}</span>
-                  <span style={{fontSize:10.5,color:isReserved?"#D4A853":"#bbb"}}>{roleLabel||"Feature"}</span>
+                  <span title={isGeoKey?"Schlüsselspalte der aktiven Regionaldaten-Anreicherung: beim Aktivieren automatisch abgewählt — bewusst anhakbar, wenn sie zusätzlich als Feature dienen soll":undefined} style={{fontSize:10.5,color:(isReserved||isGeoKey)?"#D4A853":"#bbb"}}>{roleLabel||"Feature"}</span>
                 </div>
               );
             })}
@@ -682,6 +708,166 @@ const PDataPrep = ({dp,setDp,cfg,setCfg,setPg,onDpDone}) => {
           </div>
         </>)}
       </Sec>
+      <Sec title="Datums- & Zeitspalten (optional)" accent="#6366f1">
+        {(() => {
+          const active = dp.dtFeatures||false;
+          return (
+            <div onClick={()=>setDp(prev=>({...prev,dtFeatures:!prev.dtFeatures}))} style={{display:"flex",gap:12,alignItems:"flex-start",padding:"14px 16px",borderRadius:10,border:active?"1.5px solid "+C.ruby:"1.5px solid "+C.border,background:active?C.rose:"#fff",cursor:"pointer",transition:"all 0.15s",userSelect:"none"}}>
+              <input type="checkbox" checked={active} readOnly style={{accentColor:C.ruby,marginTop:2,pointerEvents:"none"}}/>
+              <div>
+                <div style={{fontSize:13,fontWeight:600,color:active?C.dark:C.text,marginBottom:4}}>Datetime-Features extrahieren</div>
+                <div style={{fontSize:11,color:C.textMuted,lineHeight:1.45}}>Erkennt Datums-/Zeitspalten und extrahiert numerische Features. Die eine Entscheidung: Was ist beim Scoring bekannt? <b>Volle Zyklik</b> (API-Ausspielung oder keine) = Monat, Wochentag, Wochenende, Uhrzeit als Modell-Features. <b>Träge Kalenderposition</b> (Batch) = nur Monat/Quartal. Jahr/Quartal/Kohorte entstehen immer zusätzlich als Benchmark-Segmente für die Analyse — nie als Modell-Feature. Standard: <b>aus</b>. Rohe Zeitspalten werden immer verworfen — unbehandelt können sie die Strecke stören.</div>
+              </div>
+            </div>
+          );
+        })()}
+        {!dp.dtFeatures && (() => {
+          const _fsel = dp.featureSelection||{};
+          const rest = (dp.dtDetected||[]).filter(c => _fsel[c] !== false);
+          if (rest.length === 0) return null;
+          return <Info type="warn"><strong>Zeitspalten in der Feature-Auswahl:</strong> <code>{rest.join(", ")}</code> — rohe Zeitstempel sind für die Modelle unbrauchbar und müssen bearbeitet werden: entweder hier die Extraktion aktivieren (zerlegt sie in nutzbare Ableitungen und verwirft die Rohspalte), oder die Spalten oben in der Feature-Auswahl abwählen.</Info>;
+        })()}
+        {dp.dtFeatures && (() => {
+          const _fsel = dp.featureSelection||{};
+          const detected = (dp.dtDetected||[]).filter(c => _fsel[c] !== false);
+          const extras = dp.dtExtra||[];
+          const rows = [...detected.map(c=>({c:String(c).toUpperCase(), manual:false})), ...extras.map(c=>({c:String(c).toUpperCase(), manual:true}))];
+          const sel = dp.dtCols||{};
+          const isOn = c => sel[c] !== false;
+          const toggle = c => setDp(prev => ({...prev, dtCols: {...(prev.dtCols||{}), [c]: (prev.dtCols||{})[c] === false}}));
+          const removeExtra = c => setDp(prev => ({...prev, dtExtra: (prev.dtExtra||[]).filter(x=>String(x).toUpperCase()!==c)}));
+          const addExtra = () => {
+            const v = (dtAddText||"").trim().toUpperCase();
+            if (!v) return;
+            setDp(prev => {
+              const det = new Set((prev.dtDetected||[]).map(x=>String(x).toUpperCase()));
+              const ex = (prev.dtExtra||[]).map(x=>String(x).toUpperCase());
+              if (det.has(v) || ex.includes(v)) return prev;
+              // Frisch hinzugefuegt = angehakt - auch wenn ein alter Abhak-
+              // Zustand gleichen Namens aus einer frueheren Datei-Session
+              // in dtCols steht (die Absicht beim Hinzufuegen ist eindeutig).
+              return {...prev, dtExtra: [...(prev.dtExtra||[]), v], dtCols: {...(prev.dtCols||{}), [v]: true}};
+            });
+            setDtAddText("");
+          };
+          const mode = dp.dtScoringMode==="batch" ? "batch" : "api";
+          return (<>
+            <div style={{marginTop:14}}>
+              <div style={{fontSize:12,fontWeight:600,textTransform:"uppercase",letterSpacing:".5px",color:"#999",marginBottom:8}}>Welche Zeitspalten zählen dazu?</div>
+              {!dp.detectedCols && rows.length===0 && <Info type="info">Nach <strong>„Spalten erkennen“</strong> (oben unter Pflicht-Spalten) erscheinen erkannte Zeitspalten hier als Liste zum Anhaken. String-Datumsspalten (z. B. aus CSV) sind so nicht erkennbar — unten über <strong>+</strong> von Hand ergänzen.</Info>}
+              {dp.detectedCols && rows.length===0 && <Info type="info">Keine datetime-Spalten in den Dateien erkannt. String-Datumsspalten (z. B. aus CSV) sind so nicht erkennbar — unten über <strong>+</strong> von Hand ergänzen, das Backend parst sie beim Lauf.</Info>}
+              {rows.length>0 && <div style={{border:"1px solid #ede6e7",borderRadius:8,overflow:"hidden"}}>
+                <div style={{display:"grid",gridTemplateColumns:"44px 1fr 90px 40px",fontSize:10.5,fontWeight:600,padding:"8px 14px",background:"#6B0D15",color:"#fff",letterSpacing:0.3}}>
+                  <span></span><span>Spalte</span><span>Herkunft</span><span></span>
+                </div>
+                {rows.map(({c, manual}) => {
+                  const on = isOn(c);
+                  return (
+                    <div key={c} style={{display:"grid",gridTemplateColumns:"44px 1fr 90px 40px",padding:"6px 14px",borderBottom:"1px solid #f5f0f0",background:on?"#fff":"#fafafa",alignItems:"center"}}>
+                      <div>
+                        <div onClick={()=>toggle(c)} style={{width:18,height:18,borderRadius:4,border:on?"2px solid #9B111E":"2px solid #ccc",background:on?"#9B111E":"#fff",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center"}}>
+                          {on && <span style={{color:"#fff",fontSize:11,fontWeight:700}}>✓</span>}
+                        </div>
+                      </div>
+                      <span style={{fontSize:12.5,fontFamily:MONO,color:on?"#333":"#999"}}>{c}</span>
+                      <span style={{fontSize:10.5,color:manual?"#6366f1":"#bbb"}}>{manual?"manuell":"erkannt"}</span>
+                      <span>{manual && <button onClick={()=>removeExtra(c)} title="Entfernen" style={{border:"none",background:"transparent",color:"#999",cursor:"pointer",fontSize:13,lineHeight:1}}>✕</button>}</span>
+                    </div>
+                  );
+                })}
+              </div>}
+              <div style={{display:"flex",gap:8,alignItems:"center",marginTop:8}}>
+                <input value={dtAddText} onChange={e=>setDtAddText(e.target.value)} onKeyDown={e=>{if(e.key==="Enter")addExtra();}} placeholder="Weitere Zeitspalte, z. B. String-Datum aus CSV" style={{flex:1,padding:"6px 10px",border:"1px solid "+C.border,borderRadius:6,fontSize:12,fontFamily:MONO}}/>
+                <Btn small secondary onClick={addExtra}>+ Hinzufügen</Btn>
+              </div>
+              <div style={{fontSize:10.5,color:C.gray,marginTop:6}}>Angehakte Spalten gehen in die Extraktion, nicht angehakte werden verworfen — rohe Zeitstempel sind für die Modelle unbrauchbar. In der Feature-Auswahl oben abgewählte Zeitspalten erscheinen hier nicht mehr. Die Erkennung sieht nur echte datetime-Spalten; String-Datumsspalten aus CSV über <strong>+</strong> ergänzen, das Backend parst sie beim Lauf.</div>
+            </div>
+            <div style={{marginTop:16}}>
+              <div style={{fontSize:12,fontWeight:600,textTransform:"uppercase",letterSpacing:".5px",color:"#999",marginBottom:8}}>Was ist beim Scoring bekannt? — gilt für alle Zeitspalten</div>
+              <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
+                {[
+                  {k:"api", label:"Volle Zyklik — API-Ausspielung oder keine", desc:"Score entsteht im Moment des Besuchs (API) — oder das Modell wird gar nicht ausgespielt (reine Analyse): In beiden Fällen ist alles über das Ereignis bekannt. Modell-Features: _MONTH, _DAY_OF_WEEK, _IS_WEEKEND, _HOUR_OF_DAY (bei echten Uhrzeiten) — die CATE-Learner können Zeit-Heterogenität selbst entdecken."},
+                  {k:"batch", label:"Träge Kalenderposition — Batch-Ausspielung", desc:"Score wird z. B. wöchentlich vorberechnet und am Ereignis nur abgerufen. Modell-Features: nur _MONTH und _QUARTER — Uhrzeit und Wochentag des künftigen Besuchs sind beim Batch-Lauf unbekannt und werden bewusst nicht abgeleitet."},
+                ].map(o => {
+                  const act = mode === o.k;
+                  return (
+                    <label key={o.k} onClick={()=>setDp(prev=>({...prev, dtScoringMode:o.k}))} style={{display:"flex",flexDirection:"column",padding:"14px 16px",borderRadius:10,border:act?"1.5px solid "+C.ruby:"1.5px solid "+C.border,background:act?C.rose:"#fff",cursor:"pointer",transition:"all 0.15s"}}>
+                      <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:6}}>
+                        <input type="radio" name="dp_dtRole" checked={act} readOnly style={{accentColor:C.ruby,pointerEvents:"none"}}/>
+                        <span style={{fontSize:13,fontWeight:600,color:act?C.dark:C.text}}>{o.label}</span>
+                      </div>
+                      <div style={{fontSize:11,color:C.textMuted,lineHeight:1.45}}>{o.desc}</div>
+                    </label>
+                  );
+                })}
+              </div>
+              <div style={{fontSize:10.5,color:C.gray,marginTop:8}}>Zusätzlich entstehen immer <code>_YEAR</code>/<code>_QUARTER</code>/<code>_YEAR_MONTH</code> als Benchmark-Segmente in analysis_columns.parquet (Effekt je Kohorte/Zeitscheibe; ohne Doppelanlage zu den Modell-Features) — nie als Modell-Feature: absolute Zeit ist beim Scoring out-of-range und in gepoolten Wellen ein Treatment-Proxy.</div>
+              {mode==="batch" && <Info type="info"><strong>Batch-Ausspielung:</strong> Das Produktions-Set ist auf die träge Kalenderposition beschränkt (_MONTH, _QUARTER). Uhrzeit und Wochentag des künftigen Besuchs sind beim wöchentlichen Batch-Lauf unbekannt und werden bewusst nicht abgeleitet — wer sie nutzen will, braucht die API-Ausspielung (Score im Moment des Besuchs).</Info>}
+            </div>
+          </>);
+        })()}
+        {dp.dtFeatures && <Info type="info"><strong>Verhalten:</strong> Zeitzonen-bewusste Spalten werden vor der Extraktion nach Europe/Berlin konvertiert (Web-Tracking liefert oft UTC — ohne Konvertierung wären Uhrzeit und Wochenende verschoben). Die erzeugten Produktions-Features werden automatisch als Features aufgenommen (auch bei Feature-Dictionary/manueller Auswahl) und sind über die Use-Case-Ausschlüsse abwählbar.</Info>}
+      </Sec>
+
+      <Sec title="Regionaldaten anspielen — KGS8 / PLZ (optional)" accent="#6366f1">
+        {(() => {
+          const open = dp.geoEnrich || dp.kgs8Enrich || dp.plzEnrich || false;
+          return (
+            <div onClick={()=>setDp(prev=>{
+              const on = !(prev.geoEnrich || prev.kgs8Enrich || prev.plzEnrich);
+              const keys = [prev.kgs8Col||"KGS8", prev.plzCol||"PLZ"];
+              return on ? {...prev, geoEnrich:true, kgs8Enrich:true, plzEnrich:true, featureSelection:_geoSel(prev, keys, false)}
+                        : {...prev, geoEnrich:false, kgs8Enrich:false, plzEnrich:false, featureSelection:_geoSel(prev, keys, true)};
+            })} style={{display:"flex",gap:12,alignItems:"flex-start",padding:"14px 16px",borderRadius:10,border:open?"1.5px solid "+C.ruby:"1.5px solid "+C.border,background:open?C.rose:"#fff",cursor:"pointer",transition:"all 0.15s",userSelect:"none"}}>
+              <input type="checkbox" checked={open} readOnly style={{accentColor:C.ruby,marginTop:2,pointerEvents:"none"}}/>
+              <div>
+                <div style={{fontSize:13,fontWeight:600,color:open?C.dark:C.text,marginBottom:4}}>Regionaldaten anspielen</div>
+                <div style={{fontSize:11,color:C.textMuted,lineHeight:1.45}}>Spielt Regional-Features aus den festen Nexiga-Referenzdatensätzen an jedes Sample an — auf KGS8- und/oder PLZ-Ebene; sind beide aktiv, gewinnt pro Sample die genauere Ebene (Stadt → PLZ, Land → KGS8). Standard: <b>aus</b>. Beim Aktivieren sind beide Ebenen mit den Nexiga-Standardpfaden vorbelegt — die Details klappen unten auf.</div>
+              </div>
+            </div>
+          );
+        })()}
+        {(dp.geoEnrich || dp.kgs8Enrich || dp.plzEnrich) && (<div style={{marginTop:12}}>
+        {(() => {
+          const active = dp.kgs8Enrich||false;
+          return (
+            <div onClick={()=>setDp(prev=>({...prev,kgs8Enrich:!prev.kgs8Enrich,featureSelection:_geoSel(prev,[prev.kgs8Col||"KGS8"],prev.kgs8Enrich)}))} style={{display:"flex",gap:12,alignItems:"flex-start",padding:"14px 16px",borderRadius:10,border:active?"1.5px solid "+C.ruby:"1.5px solid "+C.border,background:active?C.rose:"#fff",cursor:"pointer",transition:"all 0.15s",userSelect:"none"}}>
+              <input type="checkbox" checked={active} readOnly style={{accentColor:C.ruby,marginTop:2,pointerEvents:"none"}}/>
+              <div>
+                <div style={{fontSize:13,fontWeight:600,color:active?C.dark:C.text,marginBottom:4}}>KGS8-Features anspielen</div>
+                <div style={{fontSize:11,color:C.textMuted,lineHeight:1.45}}>Spielt Features aus einem festen Referenzdatensatz über die 8-stellige KGS8-Nummer an jedes Sample an (Left-Join in der Datenaufbereitung). Standard: <b>aus</b> — angespielt wird nur, wenn der Haken explizit gesetzt ist. Zeilenzahl bleibt unverändert; Samples ohne Treffer erhalten NaN und laufen durch die normale NaN-Behandlung.</div>
+              </div>
+            </div>
+          );
+        })()}
+        {dp.kgs8Enrich && <div style={{maxWidth:560,marginTop:12,display:"flex",flexDirection:"column",gap:10}}>
+          <Inp label="Pfad zum KGS8-Datensatz" value={dp.kgs8File||""} onChange={v=>setDp(prev=>({...prev,kgs8File:v}))} placeholder="/domino/edv/pvc-hf1kundehuk/Geodaten/Nexiga/Output/Nexiga_KGS8_2025.parquet" help="Fester Referenzdatensatz: eine Zeile je KGS8 plus die anzuspielenden Feature-Spalten. Format per Dateiendung: .parquet (empfohlen), .csv, .xlsx/.xls, .sas7bdat."/>
+          <Inp label="KGS8-Spalte in den Eingangsdaten" value={dp.kgs8Col||""} onChange={v=>setDp(prev=>({...prev,kgs8Col:v}))} placeholder="KGS8" help="Schlüsselspalte je Sample (case-insensitiv). Gleichnamige Spalte im Referenzdatensatz wird automatisch verwendet; abweichender Name dort per YAML-Feld kgs8_ref_column. Beim Aktivieren wird die Schlüsselspalte in der Feature-Auswahl oben automatisch abgewählt (Join-ID) — bewusst wieder anhakbar, wenn sie zusätzlich als Feature dienen soll."/>
+        </div>}
+        {dp.kgs8Enrich && !(dp.kgs8File||"").trim() && <Info type="warn"><strong>Pfad fehlt:</strong> Ohne Pfad zum Referenzdatensatz bricht die Datenaufbereitung mit klarer Fehlermeldung ab. Der Haken kann schon jetzt gesetzt bleiben — Pfad eintragen, sobald bekannt.</Info>}
+        {dp.kgs8Enrich && !!(dp.kgs8File||"").trim() && <Info type="info"><strong>KGS8-Anreicherung aktiv:</strong> Schlüssel werden robust normalisiert (String, führende Nullen auf 8 Stellen — klassische Verlustquelle bei CSV/Excel). Die angespielten Spalten entstehen erst beim DataPrep-Lauf und erscheinen deshalb <b>nicht</b> in der Feature-Liste oben — sie werden automatisch als Features aufgenommen (einzelne über die Use-Case-Ausschlüsse abwählbar). Bestehende Spalten werden nie überschrieben; Log und Report zeigen die Trefferquote.</Info>}
+        {(() => {
+          const active = dp.plzEnrich||false;
+          return (
+            <div onClick={()=>setDp(prev=>({...prev,plzEnrich:!prev.plzEnrich,featureSelection:_geoSel(prev,[prev.plzCol||"PLZ"],prev.plzEnrich)}))} style={{display:"flex",gap:12,alignItems:"flex-start",padding:"14px 16px",borderRadius:10,border:active?"1.5px solid "+C.ruby:"1.5px solid "+C.border,background:active?C.rose:"#fff",cursor:"pointer",transition:"all 0.15s",userSelect:"none",marginTop:12}}>
+              <input type="checkbox" checked={active} readOnly style={{accentColor:C.ruby,marginTop:2,pointerEvents:"none"}}/>
+              <div>
+                <div style={{fontSize:13,fontWeight:600,color:active?C.dark:C.text,marginBottom:4}}>PLZ-Features anspielen</div>
+                <div style={{fontSize:11,color:C.textMuted,lineHeight:1.45}}>Zweiter fester Referenzdatensatz auf Postleitzahl-Ebene (5-stellig, Left-Join wie bei KGS8). In Städten ist die PLZ oft feiner als die Gemeinde (München: 1 KGS8, ~75 PLZ), auf dem Land umgekehrt (eine Eifel-PLZ überspannt bis zu 39 Gemeinden). Standard: <b>aus</b>.</div>
+              </div>
+            </div>
+          );
+        })()}
+        {dp.plzEnrich && <div style={{maxWidth:560,marginTop:12,display:"flex",flexDirection:"column",gap:10}}>
+          <Inp label="Pfad zum PLZ-Datensatz" value={dp.plzFile||""} onChange={v=>setDp(prev=>({...prev,plzFile:v}))} placeholder="/domino/edv/pvc-hf1kundehuk/Geodaten/Nexiga/Output/Nexiga_PLZ5_2025.parquet" help="Fester Referenzdatensatz: eine Zeile je PLZ plus die anzuspielenden Feature-Spalten — im Kombi-Betrieb mit KGS8 dieselben Spaltennamen wie dort. Format per Dateiendung: .parquet (empfohlen), .csv, .xlsx/.xls, .sas7bdat."/>
+          <Inp label="PLZ-Spalte in den Eingangsdaten" value={dp.plzCol||""} onChange={v=>setDp(prev=>({...prev,plzCol:v}))} placeholder="PLZ1" help="Schlüsselspalte je Sample (case-insensitiv) — in den HUK-Analysedaten üblicherweise PLZ1. Beim Aktivieren wird die Schlüsselspalte in der Feature-Auswahl oben automatisch abgewählt (Join-ID) — bewusst wieder anhakbar."/>
+          <Inp label="PLZ-Spalte im Referenzdatensatz" value={dp.plzRefCol||""} onChange={v=>setDp(prev=>({...prev,plzRefCol:v}))} placeholder="PLZ_5" help="Name der Schlüsselspalte im PLZ-Referenzdatensatz, falls abweichend von oben — im Nexiga-PLZ-Datensatz heißt sie PLZ_5. Leer lassen = gleicher Name wie in den Eingangsdaten."/>
+        </div>}
+        {dp.plzEnrich && !(dp.plzFile||"").trim() && <Info type="warn"><strong>Pfad fehlt:</strong> Ohne Pfad zum PLZ-Referenzdatensatz bricht die Datenaufbereitung mit klarer Fehlermeldung ab. Der Haken kann schon jetzt gesetzt bleiben — Pfad eintragen, sobald bekannt.</Info>}
+        {dp.kgs8Enrich && dp.plzEnrich && <Info type="info"><strong>Beide Ebenen aktiv — genauere Ebene je Sample:</strong> Pro Sample gewinnt die lokal feinere Quelle: PLZ, wenn die Gemeinde des Samples mehr PLZ hat, als seine PLZ Gemeinden überspannt (Stadt-Fall); KGS8 im umgekehrten Fall (Land-Fall); bei 1:1 KGS8. Die Kardinalitäten kommen aus der mitgelieferten PLZ↔KGS8-Zuordnungstabelle (OSM-basiert, rubin/data/geo — Refresh per scripts/build_plz_kgs8_mapping.py; eigener Pfad per YAML geo_mapping_file). Beide Referenzen müssen dieselben Feature-Spalten tragen. Zusätzlich entsteht <code>GEO_SOURCE</code> (plz/kgs8/none) als kategoriales Feature — Stadt/Land-Proxy, über die Use-Case-Ausschlüsse abwählbar. Hat die gewählte Quelle keinen Treffer, greift die andere; Log und Report zeigen die Quellen-Verteilung.</Info>}
+        </div>)}
+      </Sec>
+
       <Sec title="Weitere Optionen">
         {(() => {
           const fileList = (dp.files||[""]).filter(f=>f);

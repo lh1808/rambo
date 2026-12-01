@@ -243,6 +243,124 @@ class DataPrepConfig(BaseModel):
     # übernommen (IDs tragen kein kausales Signal, öffnen aber Leakage-Kanäle).
     group_column: Optional[str] = None
 
+    # ── KGS8-Anreicherung (optionale Regional-Features) ──
+    # Spielt Features aus einem festen Referenzdatensatz (kgs8_file) über die
+    # 8-stellige KGS8-Nummer an jedes Sample an (Left-Join auf kgs8_column;
+    # Zeilenzahl und -ordnung bleiben unverändert, Nichttreffer erhalten NaN
+    # und laufen durch die normale fill_na-Behandlung). Die angespielten
+    # Spalten werden automatisch als Features aufgenommen — auch bei
+    # Feature-Dictionary oder expliziter features-Liste, die die frisch
+    # angespielten Spalten nicht kennen können; exclude_features kann
+    # einzelne davon weiterhin gezielt ausschließen. Schlüssel werden robust
+    # normalisiert (String, Float-Artefakte bereinigt, rein numerische Werte
+    # auf 8 Stellen mit führenden Nullen aufgefüllt — die klassische
+    # Verlustquelle beim CSV-/Excel-Import von Gemeindeschlüsseln).
+    kgs8_enrich: bool = False
+    kgs8_file: Optional[str] = None
+    # Schlüsselspalte in den hochgeladenen Daten (case-insensitiv).
+    kgs8_column: str = "KGS8"
+    # Schlüsselspalte im Referenzdatensatz; Default: wie kgs8_column.
+    kgs8_ref_column: Optional[str] = None
+    # Optionales Präfix für die angespielten Spalten (Kollisionen mit
+    # bestehenden Spalten werden nie überschrieben, sondern übersprungen).
+    kgs8_prefix: str = ""
+
+    # ── PLZ-Anreicherung (optionale Regional-Features auf PLZ-Ebene) ──
+    # Spiegelbild der KGS8-Anreicherung mit einem zweiten festen Referenz-
+    # datensatz auf Postleitzahl-Ebene (5-stellig; Normalisierung analog:
+    # String, Float-Artefakte bereinigt, führende Nullen auf 5 Stellen).
+    # Hintergrund: In Städten ist die PLZ oft FEINER als die Gemeinde
+    # (München = 1 KGS8, ~75 PLZ), auf dem Land ist es umgekehrt (eine
+    # Eifel-PLZ überspannt bis zu 39 Gemeinden). Sind BEIDE Anreicherungen
+    # aktiv, wählt die Pipeline darum pro Sample die lokal feinere Quelle —
+    # siehe geo_source_mode.
+    plz_enrich: bool = False
+    plz_file: Optional[str] = None
+    # Schlüsselspalte in den hochgeladenen Daten (case-insensitiv).
+    plz_column: str = "PLZ"
+    # Schlüsselspalte im Referenzdatensatz; Default: wie plz_column.
+    plz_ref_column: Optional[str] = None
+    # Optionales Präfix für die angespielten Spalten (nur PLZ-Solo-Modus;
+    # im kombinierten Modus gilt kgs8_prefix für den gemeinsamen Feature-Satz).
+    plz_prefix: str = ""
+
+    # ── Kombination beider Geo-Ebenen (nur relevant, wenn kgs8_enrich UND
+    # plz_enrich aktiv sind) ──
+    # "finer" (Default): pro Sample die lokal feinere Quelle — PLZ, wenn die
+    #   Gemeinde des Samples mehr PLZ hat als seine PLZ Gemeinden überspannt
+    #   (Stadt-Fall), KGS8 im umgekehrten Fall (Land-Fall); Gleichstand (1:1)
+    #   entscheidet geo_tie_source. Beide Referenzen müssen dieselben
+    #   Feature-Spalten tragen (verglichen wird die Schnittmenge); zusätzlich
+    #   entsteht die kategoriale Spalte GEO_SOURCE (plz|kgs8|none) als
+    #   Feature (Stadt/Land-Proxy; über exclude_features abwählbar).
+    # "kgs8" | "plz": erzwingt eine Quelle (verhält sich wie Solo-Modus).
+    geo_source_mode: Literal["finer", "kgs8", "plz"] = "finer"
+    geo_tie_source: Literal["kgs8", "plz"] = "kgs8"
+    # Kardinalitäten (wie viele PLZ je Gemeinde / Gemeinden je PLZ) für die
+    # finer-Entscheidung: None = mitgelieferte Zuordnungstabelle
+    # rubin/data/geo/plz_kgs8_zuordnung.parquet (OSM-basiert, siehe README
+    # dort; Neuaufbau via scripts/build_plz_kgs8_mapping.py). Eigener Pfad
+    # überschreibt. Fehlt die Datei, fallen die Kardinalitäten auf die in
+    # den TRAININGSDATEN beobachteten (PLZ, KGS8)-Paare zurück (laute
+    # Warnung — bei kleinen Stichproben unterschätzt das die wahren Werte).
+    geo_mapping_file: Optional[str] = None
+
+    # ── Datetime-Features (optionale Extraktion aus Datums-/Zeitspalten) ──
+    # Erkennt Datums-/Zeitspalten (datetime64 aus Parquet/SAS; explizit
+    # gelistete String-Spalten werden geparst) und extrahiert je Rolle
+    # numerische Features; die Roh-Zeitspalte wird danach IMMER verworfen
+    # (eine rohe datetime64-Spalte darf nie in X).
+    #   production → Ableitungen werden Modell-Features. WELCHE, bestimmt
+    #     datetime_scoring_mode (global für alle Zeitspalten — ein Modell
+    #     wird als Ganzes api oder batch ausgespielt; Pflicht, sobald eine
+    #     Spalte die Rolle production/both hat). Staleness-Regel: Ein
+    #     Kalendermerkmal ist nutzbar, wenn seine Periode deutlich länger
+    #     ist als der Score-Erneuerungstakt.
+    #       api   (Score im Moment des Ereignisses): <COL>_MONTH,
+    #             <COL>_DAY_OF_WEEK (ISO 1–7), <COL>_IS_WEEKEND,
+    #             <COL>_HOUR_OF_DAY (nur bei echten Uhrzeiten) — die
+    #             Situation des Ereignisses ist bekannt.
+    #       batch (Score z. B. wöchentlich vorberechnet): nur <COL>_MONTH
+    #             und <COL>_QUARTER — Uhrzeit/Wochentag des KÜNFTIGEN
+    #             Ereignisses sind beim Batch-Lauf unbekannt; nur die
+    #             träge Kalenderposition ("wann im Jahr") gilt über den
+    #             Batch-Zeitraum hinweg.
+    #     Dauer-/Recency-Ableitungen gegen einen Stichtag gab es
+    #     zwischenzeitlich (_DAYS_TO_ANCHOR), sie wurden auf
+    #     Nutzerentscheid entfernt (Besuchs-zentrierter Prozess).
+    #   analysis → Ableitungen landen NICHT in X, sondern in
+    #     analysis_columns.parquet neben X/Y/T: <COL>_YEAR, <COL>_QUARTER,
+    #     <COL>_MONTH, <COL>_YEAR_MONTH ("YYYY-MM") — nutzbar als
+    #     evaluation.benchmark_segments (Effekt je Kohorte/Zeitscheibe),
+    #     ohne je ein Modell-Feature werden zu können (absolute Zeit ist
+    #     beim Scoring out-of-range und in gepoolten Wellen ein
+    #     Treatment-Proxy).
+    #   drop → Spalte wird ersatzlos verworfen.
+    # Zeitzonen-bewusste Spalten werden vor der Extraktion nach
+    # Europe/Berlin konvertiert. Ohne datetime_features bleibt das
+    # Verhalten unverändert.
+    datetime_features: bool = False
+    # Spalten mit Rolle production bzw. analysis (case-insensitiv). Steht
+    # eine Spalte in BEIDEN Listen, erhält sie beide Rollen: Zyklik-
+    # Ableitungen in X UND Jahr/Quartal/Kohorte im Analyse-Seitenkanal
+    # (der Normalfall für die zentrale Ereignis-Zeitspalte eines
+    # API-Modells).
+    datetime_production: Optional[List[str]] = None
+    datetime_analysis: Optional[List[str]] = None
+    # Rolle für erkannte, aber nicht gelistete Datetime-Spalten. Greift nur
+    # für Spalten, die auch in der Feature-Auswahl stehen: Ist eine
+    # explizite features-Liste gesetzt, werden dort abgewählte Spalten von
+    # der Datetime-Logik nicht mehr betrachtet (explizite Listung in
+    # datetime_production/datetime_analysis gewinnt dennoch — bewusste
+    # Nutzerentscheidung).
+    datetime_default_role: Literal["analysis", "drop", "production", "both"] = "analysis"
+    # Ausspielungsart des Produktions-Modells — STEUERT das Produktions-
+    # Ableitungs-Set (siehe oben) und gilt global für alle Zeitspalten.
+    # Pflichtfeld, sobald eine Spalte die Rolle production/both hat
+    # (klare Fehlermeldung statt stiller Annahme). Für reine Analyse-
+    # Läufe ohne Produktions-Zeitspalten bleibt es leer.
+    datetime_scoring_mode: Optional[Literal["api", "batch"]] = None
+
     # MLflow (DataPrep kann optional loggen)
     log_to_mlflow: bool = False
     mlflow_experiment_name: Optional[str] = None

@@ -63,6 +63,24 @@ data_prep:
   deduplicate: false                        # true: Kunden auf 1 Eintrag pro ID reduzieren
   deduplicate_id_column: null               # Spaltenname der Kunden-ID (z. B. "PARTNER_ID")
   group_column: null                        # Gruppen-Folds statt Dedup: Mehrfach-Samples je Einheit behalten, aber alle Zeilen einer Gruppe im selben CV-Fold (schreibt groups.parquet)
+  kgs8_enrich: false                        # KGS8-Anreicherung: Features aus festem Referenzdatensatz je Sample anspielen (Left-Join über die KGS8-Nummer)
+  kgs8_file: null                           # Pfad zum KGS8-Referenzdatensatz (.parquet/.csv/.xlsx/.sas7bdat); Pflicht bei kgs8_enrich: true
+  kgs8_column: "KGS8"                       # Schlüsselspalte in den Eingangsdaten (case-insensitiv; Schlüssel werden auf 8 Stellen mit führenden Nullen normalisiert)
+  kgs8_ref_column: null                     # Schlüsselspalte im Referenzdatensatz, falls dort anders benannt (Default: wie kgs8_column)
+  kgs8_prefix: ""                           # optionales Präfix für die angespielten Spalten (Kollisionen werden nie überschrieben, nur übersprungen)
+  plz_enrich: false                         # PLZ-Anreicherung: zweiter fester Referenzdatensatz auf Postleitzahl-Ebene (Spiegel der KGS8-Mechanik, Normalisierung auf 5 Stellen)
+  plz_file: null                            # Pfad zum PLZ-Referenzdatensatz; Pflicht bei plz_enrich: true
+  plz_column: "PLZ"                         # Schlüsselspalte in den Eingangsdaten (case-insensitiv)
+  plz_ref_column: null                      # Schlüsselspalte im Referenzdatensatz, falls dort anders benannt
+  plz_prefix: ""                            # optionales Präfix (nur PLZ-Solo-Modus; Kombi nutzt kgs8_prefix)
+  geo_source_mode: finer                    # nur bei kgs8_enrich UND plz_enrich: finer = pro Sample die lokal feinere Quelle (Stadt→PLZ, Land→KGS8; erzeugt GEO_SOURCE als Feature) | kgs8 | plz
+  geo_tie_source: kgs8                      # Quelle bei 1:1-Paaren (Gleichstand der Kardinalitäten): kgs8 | plz
+  geo_mapping_file: null                    # PLZ↔KGS8-Kardinalitäten: null = mitgelieferte Tabelle rubin/data/geo/plz_kgs8_zuordnung.parquet (OSM-basiert; Refresh: scripts/build_plz_kgs8_mapping.py); fehlt jede Tabelle → beobachtete Trainings-Paare (Warnung)
+  datetime_features: false                  # Datetime-Extraktion: Datums-/Zeitspalten in numerische Features zerlegen (Rohspalte wird immer verworfen)
+  datetime_production: null                 # Zeitspalten, deren Ableitungen Modell-Features werden; das Set steuert datetime_scoring_mode (api: _MONTH/_DAY_OF_WEEK/_IS_WEEKEND/_HOUR_OF_DAY; batch: nur _MONTH/_QUARTER)
+  datetime_analysis: null                   # Zeitspalten nur für Auswertungen (_YEAR/_QUARTER/_MONTH/_YEAR_MONTH → analysis_columns.parquet, als benchmark_segments nutzbar)
+  datetime_default_role: analysis           # Rolle für erkannte, nicht gelistete Zeitspalten: analysis | drop | production | both (Spalte in BEIDEN Listen = ebenfalls both: Zyklik in X + Kohorte in den Seitenkanal); greift nur für Spalten, die in der Feature-Auswahl verblieben sind
+  datetime_scoring_mode: null               # Ausspielungsart, STEUERT das Produktions-Set (global, Pflicht bei production/both): api = Score im Moment des Ereignisses (volle Zyklik inkl. Uhrzeit) | batch = vorberechnet (nur träge Kalenderposition _MONTH/_QUARTER — Uhrzeit/Wochentag des künftigen Ereignisses unbekannt)
   eval_data_path: null                       # Separater Eval-Datensatz (fit-on-train, transform-on-eval)
   log_to_mlflow: false
   mlflow_experiment_name: null

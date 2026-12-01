@@ -38,6 +38,17 @@ Ein Bundle ist bewusst ein *Verzeichnis* (statt z. B. einer einzelnen Pickle-Dat
         ts = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
         bundle_id = bundle_id or f"bundle_{ts}"
         root = self.base_dir / bundle_id
+        # Bewusster Überschreib-Schutz: Ein Bundle kann bereits deployt sein —
+        # existierende Bundles werden NIE still ersetzt. Klare Meldung statt
+        # nacktem FileExistsError (realer Vorfall: fester bundle_id, zweiter
+        # Lauf brach erst NACH Training/Evaluation mit Traceback ab).
+        if root.exists():
+            raise ValueError(
+                f"Bundle-Verzeichnis '{root}' existiert bereits. Bestehende Bundles werden "
+                "nie überschrieben (kann bereits deployt sein). Optionen: anderes "
+                "bundle.bundle_id wählen, das Verzeichnis löschen/verschieben, oder "
+                "bundle_id weglassen (dann vergibt jeder Lauf eine Zeitstempel-ID)."
+            )
         root.mkdir(parents=True, exist_ok=False)
         models_dir = root / "models"
         models_dir.mkdir(parents=True, exist_ok=True)

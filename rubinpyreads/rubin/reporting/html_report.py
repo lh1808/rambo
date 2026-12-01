@@ -196,6 +196,15 @@ class ReportCollector:
                     "deduplicate_id_column": dp.get("deduplicate_id_column", None),
                     "group_column": dp.get("group_column", None),
                     "balance_treatments": dp.get("balance_treatments", False),
+                    "kgs8_enrich": dp.get("kgs8_enrich", False),
+                    "kgs8_file": dp.get("kgs8_file", None),
+                    "kgs8_info": dp.get("kgs8_info", None),
+                    "plz_enrich": dp.get("plz_enrich", False),
+                    "plz_file": dp.get("plz_file", None),
+                    "plz_info": dp.get("plz_info", None),
+                    "geo_info": dp.get("geo_info", None),
+                    "datetime_features": dp.get("datetime_features", False),
+                    "datetime_info": dp.get("datetime_info", None),
                     "score_as_feature": dp.get("score_as_feature", False),
                     "feature_path": dp.get("feature_path", ""),
                     "multiple_files_option": dp.get("multiple_files_option", "merge"),
@@ -1079,6 +1088,10 @@ def _render_dataprep(collector, cs) -> str:
         h += f'<div class="cd"><div class="cd-l">Score-Spalte</div><div class="cd-v sm">{escape(str(dpi["score_name"]))}</div></div>'
     if dpi.get("feature_path"):
         h += f'<div class="cd"><div class="cd-l">Feature-Dictionary</div><div class="cd-v sm">{escape(str(dpi["feature_path"]).rsplit("/", 1)[-1])}</div></div>'
+    if dpi.get("kgs8_enrich") and dpi.get("kgs8_file"):
+        h += f'<div class="cd"><div class="cd-l">KGS8-Referenz</div><div class="cd-v sm">{escape(str(dpi["kgs8_file"]).rsplit("/", 1)[-1])}</div></div>'
+    if dpi.get("plz_enrich") and dpi.get("plz_file"):
+        h += f'<div class="cd"><div class="cd-l">PLZ-Referenz</div><div class="cd-v sm">{escape(str(dpi["plz_file"]).rsplit("/", 1)[-1])}</div></div>'
     if dpi.get("output_path"):
         h += f'<div class="cd"><div class="cd-l">Ausgabepfad</div><div class="cd-v sm">{escape(str(dpi["output_path"]))}</div></div>'
     cat_cols = dpi.get("categorical_columns") or []
@@ -1169,6 +1182,39 @@ def _render_dataprep(collector, cs) -> str:
         processing_steps.append(f'Gruppen-Folds statt Deduplizierung ({escape(str(dpi.get("group_column")))})')
     if dpi.get("balance_treatments"):
         processing_steps.append("Treatment-Balance (Downsampling)")
+    _gi = dpi.get("geo_info") or {}
+    if _gi:
+        _gparts = [f'{_gi.get("features_added", "?")} Spalten']
+        _sc = _gi.get("source_counts") or {}
+        if _sc:
+            _gparts.append("Quelle je Sample: " + ", ".join(f"{k}={v}" for k, v in sorted(_sc.items())))
+        if _gi.get("match_rate") is not None:
+            _gparts.append(f'Trefferquote {100.0 * float(_gi["match_rate"]):.1f} %')
+        processing_steps.append(f'Geo-Anreicherung — genauere Ebene je Sample ({", ".join(_gparts)})')
+    if dpi.get("plz_enrich") and dpi.get("plz_info"):
+        _pi = dpi.get("plz_info") or {}
+        _pparts = []
+        if _pi.get("features_added") is not None:
+            _pparts.append(f'{_pi["features_added"]} Spalten angespielt')
+        if _pi.get("match_rate") is not None:
+            _pparts.append(f'Trefferquote {100.0 * float(_pi["match_rate"]):.1f} %')
+        processing_steps.append("PLZ-Anreicherung" + (f' ({", ".join(_pparts)})' if _pparts else ""))
+    if dpi.get("kgs8_enrich"):
+        _ki = dpi.get("kgs8_info") or {}
+        _kparts = []
+        if _ki.get("features_added") is not None:
+            _kparts.append(f'{_ki["features_added"]} Spalten angespielt')
+        if _ki.get("match_rate") is not None:
+            _kparts.append(f'Trefferquote {100.0 * float(_ki["match_rate"]):.1f} %')
+        processing_steps.append("KGS8-Anreicherung" + (f' ({", ".join(_kparts)})' if _kparts else ""))
+    if dpi.get("datetime_features"):
+        _di = dpi.get("datetime_info") or {}
+        _dparts = []
+        if _di.get("production_features") is not None:
+            _dparts.append(f'{len(_di.get("production_features") or [])} Produktions-Features')
+        if _di.get("analysis_features"):
+            _dparts.append(f'{len(_di["analysis_features"])} Analyse-Spalten')
+        processing_steps.append("Datetime-Extraktion" + (f' ({", ".join(_dparts)})' if _dparts else ""))
     if dpi.get("score_as_feature"):
         processing_steps.append("Score als Feature")
     if dpi.get("treatment_replacement"):
