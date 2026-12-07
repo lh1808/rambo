@@ -1,179 +1,177 @@
-[workspace]
-channels = [
-  "https://nexus.lan.huk-coburg.de/repository/conda-qc-huk",
-  "https://nexus.lan.huk-coburg.de/repository/conda-forge",
-  "s3://hf3-pricing-conda/hf3-release",
-  "s3://hf3-pricing-conda/hf3-release-candidate",
-]
-name = "clv_analysis"
-platforms = ["linux-64"]
-version = "0.1.0"
-# prefix.dev (conda->pypi mapping) is not reachable from here
-conda-pypi-map = false
-preview = ["pixi-build"]
+# Änderungsübersicht rubin (HUK-190773)
 
-[package.build.backend]
-name = "pixi-build-python"
-version = "*"
+Insgesamt wurden **18 Dateien** angepasst. Alle Änderungen liegen nur lokal vor, es wurde nichts committet oder gepusht.
 
-[package.host-dependencies]
-python = "3.13.*"
-setuptools = ">=64"
+---
 
-[pypi-options]
-index-url = "https://nexus.lan.huk-coburg.de/repository/pypi/simple"
+## 1. Fehlende `production/scoring_ph.yml` → umgestellt auf vorhandene Configs
 
-[dependencies]
-pip = "*"
-python = "3.13.*"
-clv-analysis = { path = "." }
-pyarrow = ">=14.0"
-# clv_analysis package
-polars = ">=1.0"
-sqlalchemy = ">=2.0"
-greenlet = "*"              # needed by polars.read_database with SQLAlchemy >= 2.1
-ibm_db_sa = ">=0.4"
-ibm_db = ">=3.0"
-pydantic-settings = ">=2.0"
-typer = ">=0.12"
-loguru = ">=0.7"
-ruff = ">=0.15"
-# interactive exploration
-ipykernel = ">=6"
-altair = ">=5"
-vl-convert-python = ">=2.0.0rc2,<3"
-jupytext = ">=1.19.5,<2"
-nbconvert = ">=7.17.1,<8"
-pre-commit = ">=4.0"
-mypy = ">=1.11"
-pricing-core = ">=0.4.1"
-tqdm = ">=4.70.1,<5"
-"ruamel.yaml" = ">=0.19.1,<0.20"
-pydiverse-pipedag = "0.12.*"
-duckdb-engine = "*"
-# markdown -> pdf (scripts/md_to_pdf.py)
-pandoc = ">=3.0"
-weasyprint = ">=60"
-dominodatalab = ">=2.2.0,<3"
+**Ausgangslage:** `scoring_ph.yml` gibt es nicht mehr, sie wurde aber an 17 Stellen genannt. Dadurch schlugen 2 Tests fehl. Außerdem hätte `run_scoring.sh` ohne eigene Job-Datei eine nicht vorhandene Config gestartet.
 
-[tasks]
-clv-analysis = "clv-analysis"
-explore-db = "python scripts/explore_db.py"
-# Domino jobs on a clean clone of HEAD: `pixi run domino-job launch|list|log` (scripts/domino-job.py)
-domino-job = "python scripts/domino-job.py"
-pre-commit-install = { cmd = "pre-commit install", env = { PRE_COMMIT_HOME = ".pre-commit-cache" } }
-pre-commit-run = { cmd = "pre-commit run --all-files", env = { PRE_COMMIT_HOME = ".pre-commit-cache" } }
-# slides/ is its own pixi workspace; pass a deck, e.g. src/decks/example/
-slides-present = "pixi run --manifest-path slides/pixi.toml present"
-slides-package = "pixi run --manifest-path slides/pixi.toml package"
-slides-pdf = "pixi run --manifest-path slides/pixi.toml pdf"
-# markdown -> pdf: `pixi run md-to-pdf IN.md [OUT.pdf] [--title "..."]`
-md-to-pdf = "python scripts/md_to_pdf.py"
+**Ersatz:** `scoring_hr.yml`, weil sie wie die alte Datei ein konkreter Use-Case im Datei-Flow (`runner: file`) ist.
 
-[feature.test.dependencies]
-pytest = "*"
+### 1a. Tests: `tests/test_scoring_config_examples.py`
 
-[feature.test.tasks]
-test = "pytest"
+| Zeile | Vorher | Nachher | Zweck des Tests |
+|---|---|---|---|
+| 32 | `("scoring_template_file.yml", "scoring_ph.yml")` | `("scoring_template_file.yml", "scoring_hr.yml")` | Mitgelieferte Configs müssen vom Datei-Loader akzeptiert werden und `id_columns` enthalten |
+| 68 | `load_saspy_scoring_config(... "scoring_ph.yml")` | `... "scoring_hr.yml"` | Der saspy-Loader muss eine Datei-Flow-Config ablehnen und auf `run_scoring.py` verweisen |
 
+Die Testlogik ist unverändert, nur die Datei ist eine andere.
 
-[feature.lint.dependencies]
-ruff = ">=0.15"
-prettier = ">=3.0"
-nbstripout = ">=0.7"
-taplo = ">=0.9"
-pre-commit-hooks = ">=5.0"
+### 1b. Produktionsskripte
 
-[feature.torcular.dependencies]
-"torcular.model" = ">=2026.10.29.11.41"
+- **`production/run_scoring.sh`, Zeile 38:** Der Standardwert ist jetzt `SCORING_CONFIGS="production/scoring_hr.yml"`. Das ist die einzige Änderung, die sich auf das Laufzeitverhalten auswirkt. Ohne eigene Job-Datei läuft jetzt HR statt eines Abbruchs. Die Shell-Syntax wurde mit `bash -n` geprüft.
+- **`production/run_scoring.py`:**
+  - Zeile 15: Beispielaufruf im Docstring.
+  - Zeile 700: Hilfetext von `--config`, also `z. B. production/scoring_hr.yml`.
 
-[feature.torcular.tasks]
-# prints the URL, then runs torcular behind the VS Code proxy (scripts/run-torcular.sh)
-torcular = "bash scripts/run-torcular.sh"
+### 1c. Kopfkommentare der Use-Case-YAMLs
 
-[environments]
-test = ["test"]
-lint = ["lint"]
-torcular = { features = ["torcular"], no-default-feature = true }
+Jede Datei nennt im Beispielaufruf jetzt sich selbst, so wie es `scoring_wg.yml` schon tat:
 
-# separate env for the Kundenwert baseline: its risk model pickles need sklearn 1.5,
-# which conflicts with pricing-core (sklearn >= 1.9) in the default env
-da-kundenwert = { features = ["da-kundenwert"], no-default-feature = true }
+- `production/scoring_hr.yml`, Zeile 7 → `--config production/scoring_hr.yml`
+- `production/scoring_un.yml`, Zeile 7 → `--config production/scoring_un.yml`
+- `production/scoring_vrs.yml`, Zeile 7 → `--config production/scoring_vrs.yml`
+- `production/scoring_template_file.yml`, Zeile 7 → `# Beispiel: scoring_hr.yml.`
 
-# pins as in da-kundenwert 1.2.2 (pixi.toml + requirements.txt)
-[feature.da-kundenwert]
-channels = [
-  "https://nexus3.lan.huk-coburg.de/repository/conda-qc-huk",
-  "https://nexus3.lan.huk-coburg.de/repository/conda-forge",
-  "s3://hf3-pricing-conda/hf3-release",
-]
+Alle Änderungen betreffen nur Kommentare, die Config-Werte sind unverändert.
 
-[feature.da-kundenwert.pypi-options]
-index-url = "https://nexus.lan.huk-coburg.de/repository/pypi/simple"
+### 1d. Dokumentation
 
-[feature.da-kundenwert.dependencies]
-python = ">=3.13,<3.14"
-pip = "*"
-polars = ">=1.0"
-pyarrow = ">=14.0"
-pydantic-settings = ">=2.0"
-scikit-learn = ">=1.5,<1.6"
-mlflow = ">3.5,<3.6"
-pandas = ">2.3,<2.4"
-numpy = ">=2.3,<2.4"
-"quantcore.learn-onnx" = ">=2.50.0"
-"quantcore.model" = ">=0.38"
-"quantcore.reproduce" = "*"
-"quantcore.thek" = "!=2.32.0"
-onnx = "*"
-ndonnx = "*"
-pdonnx = ">=0.16"
-hydra-core = ">=1.3.2,<2"
-loguru = "*"
-pytz = "*"
-openpyxl = "*"
-pytest = ">=6"                                # hf3_feature_store imports it at runtime
-saspy = "*"                                   # hf3_feature_store imports it at runtime
-hf3-pricing-artifact-store-client = "==2.4.0"
-# runtime deps from da-kundenwert/pixi.toml (dev/docs tools left out)
-"ruamel.yaml" = ">=0.17.40,<0.19"
-boto3 = "==1.35"
-cvxpy = "*"
-dill = "*"
-duckdb = "==1.2.1"
-fsspec = ">=2024.9.0,<2025"
-git_root = "*"
-ibm_db = ">=3.1.1,<4"
-ibm_db_sa = ">=0.3.8,<0.5"
-importlib_resources = "*"
-matplotlib-base = "*"
-pydantic = "*"
-s3fs = "*"
-spox = "*"
-sqlalchemy = "*"
-tqdm = "*"
-typer = ">=0.12"
+- **`README.md`, Zeile 98:** Beispielaufruf für die Produktivsetzung.
+- **`production/README.md`:**
+  - Zeile 18: Tabellenspalte „Beispiel“ für den `file`-Runner.
+  - Zeilen 34 und 36: zwei Beispielaufrufe, darunter der mit Pfad-Overrides.
+- **`production/PRODUKTIVSETZUNG.md`:**
+  - Zeile 8: „`scoring_hr.yml` ist ein konkreter, gelebter Use-Case.“
+  - Zeile 55: Tabelle der Dateien, Spalte „Beispiel“.
+  - Zeile 210: Tabelle der Job-Parameter, Standardwert von `SCORING_CONFIGS`. Er stimmt jetzt mit `run_scoring.sh` überein.
+- **`pixi.toml`, Zeilen 23 und 104:** Beschreibungstexte der beiden `scoring`-Tasks (Default- und `prod`-Environment).
+- **`rubin_overview.html`:** Hinweis „gelebtes Beispiel: `scoring_hr.yml`“.
 
-[feature.da-kundenwert.tasks]
-# clv_analysis is not installed in this env; run it from the repo
-baseline-predict = { cmd = "python -m clv_analysis.cli baseline-predict", env = { PYTHONPATH = "$PIXI_PROJECT_ROOT" } }
-# manual checks of the baseline on real data and models (tests/test_baseline.py)
-test-baseline = { cmd = "pytest -m manual tests/test_baseline.py", env = { PYTHONPATH = "$PIXI_PROJECT_ROOT" } }
+**Danach:** In Repo-Dateien kommt `scoring_ph` nicht mehr vor. Übrig ist es nur noch in automatisch erzeugten Dateien, nämlich in `rubin.egg-info/PKG-INFO` (von Git ignoriert) und in `__pycache__`.
 
-[feature.da-kundenwert.pypi-dependencies]
-# git auth via ~/.gitconfig credential helper ($TFS_PAT); refs as in da-kundenwert/requirements.txt
-da-kundenwert = { git = "https://tfs.lan.huk-coburg.de/web/DefaultCollection/GIT_Projects/_git/da-kundenwert", tag = "1.2.2" }
-hf3-risk-models = { git = "https://tfs.lan.huk-coburg.de/web/DefaultCollection/GIT_Projects/_git/hf3-risk-models", rev = "ff62373ca30f1c813ef4ca9b49f2ae1b542a2e09" }
-hf3-pricing = { git = "https://tfs.lan.huk-coburg.de/web/DefaultCollection/GIT_Projects/_git/hf3-pricing", rev = "f8e283e9131315c4691979bd47a157908e4d1bc1" }
-hf3-pricing-base = { git = "https://tfs.lan.huk-coburg.de/web/DefaultCollection/GIT_Projects/_git/hf3-pricing-base", tag = "V6" }
-hf3-pricing-legacy = { git = "https://tfs.lan.huk-coburg.de/web/DefaultCollection/GIT_Projects/_git/hf3-pricing-legacy", tag = "2026.04.15" }
-hf3-feature-store = { git = "https://tfs.lan.huk-coburg.de/web/DefaultCollection/GIT_Projects/_git/hf3-feature-store", rev = "b6331d3646e3d5d1d057b88ca7d07b51b6aae584" }
-hf3-feature-store-prod = { git = "https://tfs.lan.huk-coburg.de/web/DefaultCollection/GIT_Projects/_git/hf3-feature-store-prod", tag = "2026.08.18" }
-huk-da-utils = { git = "https://tfs.lan.huk-coburg.de/web/DefaultCollection/GIT_Projects/_git/huk-da-utils", rev = "b6915ec28140723f04efd540705fc2169edf2d36" }
+---
 
+## 2. `run_promote.py` entfernt (das Skript gab es nie)
 
-# for pricing-core import
-[workspace.s3-options.hf3-pricing-conda]
-endpoint-url = "https://hposervicegpfs.lan.huk-coburg.de:6443"
-force-path-style = true
-region = "auto"
+**Ausgangslage:**
+
+- Laut Git-Historie hat es `run_promote.py` nie gegeben.
+- Trotzdem nannten mehrere Dateien das Skript, und es gab einen pixi-Task `promote`, der beim Aufruf scheitert.
+- Fachlich ist es auch nicht sinnvoll:
+  - Das Scoring wählt das Modell ausdrücklich per YAML (`score_p_model`).
+  - Ein nachträglicher Champion-Wechsel im Bundle würde den Surrogate Tree **nicht** neu trainieren. Der Baum würde dann ein anderes Modell erklären als den eingetragenen Champion.
+
+**Der richtige Weg** ist `selection.manual_champion` in der Analyse-Config und danach ein neuer Analyselauf. Das Feld gibt es bereits: Es wird in `rubin/settings.py` geprüft und ist in der App einstellbar.
+
+### 2a. `pixi.toml`
+
+- Zeile 25 ist entfernt: `promote = { cmd = "python run_promote.py", ... }`. Mit `pixi task list` wurde geprüft, dass der Task weg ist.
+
+### 2b. `README.md`
+
+- **Zeile 18:** Der Eintrag „`run_promote.py` – Champion im Bundle manuell umstellen“ in der Strukturübersicht ist entfernt.
+- **Abschnitt „Champion/Challenger (Model Registry)“:** Der Codeblock „Champion umschalten“ mit `pixi run promote` und `python run_promote.py` ist ersetzt durch:
+  - eine Anleitung zu `selection.manual_champion`, inklusive der Bedingung, dass das Modell in `models.models_to_train` stehen muss,
+  - ein YAML-Beispiel (`manual_champion: DRLearner`),
+  - den Satz, dass im Scoring unabhängig vom Champion jedes Modell wählbar ist (`--model-name` bzw. `score_p_model`),
+  - einen Hinweis, warum der Champion nicht in `model_registry.json` umgeschrieben werden sollte (wegen des Surrogate Tree).
+
+### 2c. `docs/bundles.md`
+
+- Die Überschrift „Champion wechseln (Promotion)“ heißt jetzt „Champion wechseln“.
+- Text und CLI-Block sind ersetzt durch:
+  - die Anleitung zu `manual_champion` mit YAML-Beispiel,
+  - die Erklärung, dass der Surrogate Tree immer den Champion des Analyselaufs nachlernt und ein nachträgliches Umschreiben deshalb nicht vorgesehen ist,
+  - den Hinweis auf die freie Modellwahl im Scoring. Er ersetzt den alten Satz zu `--model-name` und deckt jetzt auch `score_p_model` ab.
+
+### 2d. Weitere Doku
+
+- **`docs/README_DE.md`, Zeile 57:** Der Eintrag „`run_promote.py` – setzt manuell einen anderen Champion im Bundle“ ist entfernt.
+- **`docs/developer_guide.md`, Zeile 136:** `run_promote.py` ist aus dem Verzeichnisbaum entfernt.
+
+### 2e. `rubin_overview.html`
+
+- In der Pipeline-Tabelle ist die Zeile „Promotion – Champion im Bundle wechseln – `pixi run promote`“ entfernt.
+- Das Codebeispiel „Champion umschalten“ heißt jetzt „Champion festlegen“ und zeigt `selection: manual_champion: NonParamDML` mit dem Hinweis „danach Analyse neu ausführen“.
+- In der Dateiliste ist die Zeile „`run_promote.py` – Champion wechseln“ entfernt.
+
+### 2f. App-Oberfläche
+
+Der Infotext beim Bundle-Export (Seite Tuning/Selektion, Komponente `PSelection`) lautete vorher:
+
+> „Grundlage für **run_production.py** (Batch-Scoring) und **run_promote.py** (Champion wechseln).“
+
+Jetzt steht dort:
+
+> „Grundlage für **run_production.py** (Batch-Scoring).“
+
+Die Änderung ist in allen drei Ebenen der UI gleich umgesetzt:
+
+- `app/src/11_page_tuning.jsx`, Zeile 247 (Quelle)
+- `app/rubin_ui_src.jsx`, Zeile 3400 (aus den Quellen zusammengefügtes Bundle)
+- `app/frontend/index.html`, Zeile 3463 (ausgeliefertes HTML)
+
+`pixi run ui-sync` meldet „SYNCHRON ✓“: Das Bundle lässt sich fehlerfrei übersetzen, und alle drei Ebenen sind byte-identisch.
+
+### 2g. Bewusst nicht geändert
+
+- `promote_champion()` in `rubin/model_management.py` und der Export in `rubin/__init__.py` bleiben. Die Funktion stört nicht und ist aus Python weiter nutzbar, sie wird nur nicht mehr beworben.
+- Der Text „ein Champion-Modell promoten“ in `run_explain.py` (Zeile 34) bleibt. Er nennt kein Skript, und `manual_champion` erfüllt das auch.
+
+---
+
+## 3. Python-3.10-Fehler im HTML-Report: `rubin/reporting/html_report.py`
+
+**Ausgangslage:**
+
+- In der Funktion `_render_per_file_qini` (Tabelle „Qini je Datei – alle Modelle“) stand ein Backslash (`'\u2013'`) direkt in einem f-String.
+- Das ist erst ab Python 3.12 erlaubt. Das Projekt gibt aber `python >=3.10` an.
+- Unter 3.10 oder 3.11 hätte schon der Import des Report-Moduls einen `SyntaxError` ausgelöst, und damit wäre jeder Analyselauf mit Report gescheitert.
+- Lokal fiel das nicht auf, weil hier 3.12 läuft. Der Check `pixi run gate` hat es aber gemeldet.
+
+**Änderung:**
+
+```python
+# neu, Zeile 609:
+dash = "\u2013"
+# Zeile 613, vorher:
+f"...{('\u2013' if other[m].get(f) is None else format(...))}..."
+# Zeile 613, nachher:
+f"...{(dash if other[m].get(f) is None else format(...))}..."
+```
+
+Die Ausgabe bleibt gleich: Fehlende Werte erscheinen im Report weiterhin als „–“.
+
+---
+
+## 4. Prüfungen
+
+| Prüfung | Vorher | Nachher |
+|---|---|---|
+| Alle Tests (`pytest tests/`, dev-Environment) | 571 bestanden, **2 fehlgeschlagen**, 1 übersprungen | **573 bestanden**, 0 fehlgeschlagen, 1 übersprungen |
+| `pixi run gate` (Python-3.10-Kompatibilität) | **1 Fehler** | „All checks passed!“ |
+| Derselbe Check auf `production/` und `scripts/` | – | „All checks passed!“ |
+| `pixi run ui-sync` | synchron | synchron |
+| `bash -n production/run_scoring.sh` | – | Syntax OK |
+
+---
+
+## 5. Nicht Teil dieser Anpassungen: Änderungen, die schon vorher im Arbeitsverzeichnis waren
+
+Diese Dateien tauchen in `git status` auf, wurden aber nicht im Rahmen dieser Anpassungen geändert:
+
+- **`production/scoring_hr.yml` (Rest der Datei) und `scripts/build_plz_kgs8_mapping.py`:** Hier haben sich nur die Zeilenenden geändert (CRLF statt LF, vermutlich durch einen Windows-Editor). Deshalb zeigt `git diff` alle Zeilen als geändert. Inhaltlich wurde in `scoring_hr.yml` nur Zeile 7 geändert.
+- **`pixi.lock`:** Hier gibt es zwei kleine Abweichungen, die von einem früheren `pixi install` stammen:
+  - `__unix=0=0` → `__unix=0`
+  - `pyreadstat>=1.2` → `pyreadstat>=1.2,<1.3.7`
+
+---
+
+## 6. Noch offen
+
+1. **`SCORING_CONFIGS` in `run_scoring.sh`:** Ohne eigene Job-Datei läuft nur HR. Sollen standardmäßig alle vier Use-Cases laufen (hr, un, vrs, wg)?
+2. **Zeilenenden:** Die zwei CRLF-Dateien könnten auf LF zurückgestellt werden, damit der Diff nur die echten Änderungen zeigt.
+3. **977 Stilwarnungen vom Linter** (`pixi run lint`), vor allem bei der Import-Sortierung. Etwa 600 davon lassen sich automatisch beheben, das würde aber viele Dateien ändern.
