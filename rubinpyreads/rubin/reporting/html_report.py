@@ -607,9 +607,10 @@ def _render_per_file_qini(collector) -> str:
         files = [r["file"] for r in pfq]
         mnames = sorted(other.keys())
         head = "".join(f"<th>{_esc(m)}{' (historisch)' if m == hist else ''}</th>" for m in mnames)
+        dash = "\u2013"  # außerhalb des f-Strings: Backslash im f-String erst ab Python 3.12
         obody = "".join(
             "<tr><td>" + (_esc(f) if f != "GESAMT" else "<strong>GESAMT</strong>") + "</td>"
-            + "".join(f"<td style='text-align:right'>{('\u2013' if other[m].get(f) is None else format(other[m].get(f), '.5f'))}</td>" for m in mnames)
+            + "".join(f"<td style='text-align:right'>{(dash if other[m].get(f) is None else format(other[m].get(f), '.5f'))}</td>" for m in mnames)
             + "</tr>"
             for f in files
         )

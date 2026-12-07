@@ -4,7 +4,7 @@
 # Für einen neuen Use-Case: Datei kopieren als scoring_<usecase>.yml und die
 # mit PFLICHT markierten Felder setzen (<…> sind Platzhalter). Alles andere
 # hat sinnvolle Defaults und kann unverändert bleiben. Konkretes, gelebtes
-# Beispiel: scoring_ph.yml. Schritt-für-Schritt: PRODUKTIVSETZUNG.md.
+# Beispiel: scoring_hr.yml. Schritt-für-Schritt: PRODUKTIVSETZUNG.md.
 #
 #   pixi run -e prod python production/run_scoring.py --config production/scoring_<usecase>.yml
 # ============================================================================

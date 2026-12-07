@@ -86,17 +86,22 @@ Dieses enthält:
 - `champion`: Name des Standardmodells für Produktion
 - `selection`: Regel, mit der der Champion initial gewählt wurde (z. B. Metrik)
 
-### Champion wechseln (Promotion)
+### Champion wechseln
 
-Wenn nach fachlichem Review ein anderes Modell produktiv gehen soll, kann der Champion
-per CLI umgestellt werden:
+Soll nach fachlichem Review ein anderes Modell Champion werden, wird es in der
+Analyse-Config festgelegt und die Analyse neu ausgeführt:
 
-```bash
-pixi run promote -- --bundle runs/bundles/<bundle_id> --model <ModelName>
-# oder: python run_promote.py --bundle runs/bundles/<bundle_id> --model <ModelName>
+```yaml
+selection:
+  manual_champion: DRLearner   # muss in models.models_to_train stehen
 ```
 
-Alternativ kann in Production über `--model-name` ein anderes Modell erzwungen werden.
+Der Champion wird bewusst nicht nachträglich in `model_registry.json` umgeschrieben:
+Der Surrogate-Einzelbaum lernt immer den Champion des Analyselaufs nach und würde
+sonst ein anderes Modell erklären als den eingetragenen Champion.
+
+Im Scoring ist unabhängig vom Champion jedes Modell des Bundles wählbar
+(`--model-name` bei `run_production.py` bzw. `score_p_model` in der Scoring-Config).
 
 **Warum das bewusst so umgesetzt ist:**  
 Produktionsentscheidungen sollen getrennt von Trainingsläufen getroffen werden können.

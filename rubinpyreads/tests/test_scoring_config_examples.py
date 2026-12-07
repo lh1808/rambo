@@ -29,9 +29,14 @@ def test_shipped_configs_valid():
         assert isinstance(raw, dict), f"{p.name}: kein YAML-Mapping"
         assert raw.get("runner") in ("file", "saspy"), (
             f"{p.name}: Top-Level-Key 'runner' fehlt oder ungültig")
-    for name in ("scoring_template_file.yml", "scoring_ph.yml"):
-        cfg = load_scoring_config(str(PROD / name))
-        assert cfg["runner"] == "file" and cfg["id_columns"]
+    # Alle mitgelieferten Datei-Flow-Configs (Vorlage + jeder Use-Case) müssen vom
+    # Loader akzeptiert werden — bewusst ohne festen Use-Case-Dateinamen, damit
+    # das Umbenennen/Entfernen eines Use-Cases den Test nicht bricht.
+    file_cfgs = [p for p in files if yaml.safe_load(p.read_text(encoding="utf-8")).get("runner") == "file"]
+    assert (PROD / "scoring_template_file.yml") in file_cfgs
+    for p in file_cfgs:
+        cfg = load_scoring_config(str(p))
+        assert cfg["runner"] == "file" and cfg["id_columns"], p.name
     cfg = load_saspy_scoring_config(str(PROD / "scoring_template_saspy.yml"))
     assert cfg["runner"] == "saspy"
     assert cfg["output"]["write_mode"] in ("replace", "append") and cfg["monitoring"]["dir"]
@@ -65,7 +70,7 @@ def test_loaders_reject_invalid_configs(tmp_path):
     with pytest.raises(ValueError, match="saspy-Flow"):
         load_scoring_config(str(PROD / "scoring_template_saspy.yml"))
     with pytest.raises(ValueError, match="run_scoring.py"):
-        load_saspy_scoring_config(str(PROD / "scoring_ph.yml"))
+        load_saspy_scoring_config(str(PROD / "scoring_template_file.yml"))
 
     # id_columns Pflicht (beide Flows)
     with pytest.raises(ValueError, match="id_columns"):

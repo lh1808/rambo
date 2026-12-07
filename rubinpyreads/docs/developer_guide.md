@@ -133,7 +133,6 @@ run_analysis.py
 run_production.py
 run_dataprep.py
 run_explain.py
-run_promote.py
 ```
 
 ## 1) Neuen kausalen Learner ergänzen

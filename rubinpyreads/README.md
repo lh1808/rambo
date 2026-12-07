@@ -15,7 +15,6 @@ Unterstützt werden:
 - `run_analysis.py` – Startpunkt Analyse (erzeugt automatisch `analysis_report.html`)
 - `run_production.py` – Startpunkt Production Scoring
 - `run_explain.py` – Explainability auf Bundle-Basis
-- `run_promote.py` – Champion im Bundle manuell umstellen
 - `docs/` – ausführliche deutsche Dokumentation
 
 ## Schnellstart
@@ -96,7 +95,7 @@ pixi run score -- --bundle runs/bundles/<bundle_id> --x new_X.parquet --out scor
 pixi run -e prod score -- --bundle runs/bundles/<bundle_id> --x new_X.parquet --out scores.csv
 # Produktivsetzung (Config-getrieben, SAS-XPT + Monitoring-JSON, Domino-Job):
 # siehe production/README.md (Referenz) und production/PRODUKTIVSETZUNG.md (Schritt-für-Schritt)
-pixi run -e prod python production/run_scoring.py --config production/scoring_ph.yml
+pixi run -e prod python production/run_scoring.py --config production/scoring_hr.yml
 # oder: python run_production.py --bundle runs/bundles/<bundle_id> --x new_X.parquet --out scores.csv
 # Standard: Champion aus model_registry.json
 # Optional: --model-name NonParamDML oder --use-all-models
@@ -265,9 +264,19 @@ Beim Bundle-Export wird automatisch ein `model_registry.json` erzeugt. Darin wir
 **Champion-Modell** festgelegt (Standard für Produktion) und es werden alle trainierten
 Modelle als **Challenger** dokumentiert.
 
-Champion umschalten:
+Champion festlegen:
 
-```bash
-pixi run promote -- --bundle runs/bundles/<bundle_id> --model <ModelName>
-# oder: python run_promote.py --bundle runs/bundles/<bundle_id> --model <ModelName>
+Soll nach fachlichem Review ein anderes Modell Champion werden, wird es in der
+Analyse-Config festgelegt und die Analyse neu ausgeführt:
+
+```yaml
+selection:
+  manual_champion: DRLearner   # muss in models.models_to_train stehen
 ```
+
+Der Champion wird bewusst nicht nachträglich in `model_registry.json` umgeschrieben:
+Der Surrogate-Einzelbaum lernt immer den Champion des Analyselaufs nach und würde
+sonst ein anderes Modell erklären als den eingetragenen Champion.
+
+Im Scoring ist unabhängig vom Champion jedes Modell des Bundles wählbar
+(`--model-name` bei `run_production.py` bzw. `score_p_model` in der Scoring-Config).

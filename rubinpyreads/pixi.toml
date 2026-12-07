@@ -20,9 +20,8 @@ analyze-quick = { cmd = "python run_analysis.py --config configs/config_quicksta
 demo-data = { cmd = "python scripts/make_demo_data.py", description = "Synthetische Demo-Daten (X/T/Y.parquet) nach data/processed/ erzeugen — Voraussetzung für analyze-quick auf frischem Checkout" }
 dataprep = { cmd = "python run_dataprep.py", description = "Datenaufbereitung. Beispiel: pixi run dataprep -- --config configs/config_full.yml" }
 score = { cmd = "python run_production.py", description = "Production-Scoring. Beispiel: pixi run score -- --bundle runs/bundles/... --x data.csv --out scores.csv" }
-scoring = { cmd = "python production/run_scoring.py", description = "Produktivsetzung: Config-getriebenes Scoring mit SAS-XPT + Monitoring. Beispiel: pixi run scoring -- --config production/scoring_ph.yml" }
+scoring = { cmd = "python production/run_scoring.py", description = "Produktivsetzung: Config-getriebenes Scoring mit SAS-XPT + Monitoring. Beispiel: pixi run scoring -- --config production/scoring_hr.yml" }
 explain = { cmd = "python run_explain.py", description = "Explainability-Artefakte erzeugen. Beispiel: pixi run explain -- --bundle runs/bundles/... --x data/X.parquet" }
-promote = { cmd = "python run_promote.py", description = "Champion im Bundle wechseln. Beispiel: pixi run promote -- --bundle runs/bundles/... --model TLearner" }
 sync-requirements = { cmd = "python scripts/sync_requirements.py", description = "requirements.txt und app/requirements_app.txt aus pyproject.toml generieren" }
 build-app = { cmd = "python scripts/build_app_html.py", description = "React-App bauen: Libraries herunterladen und in rubin_ui.html einbetten (einmalig, braucht Internet)" }
 info = { cmd = "python scripts/info.py", description = "Zeigt Framework-Informationen" }
@@ -102,7 +101,7 @@ pyyaml = ">=6.0"
 # Tasks sind in pixi feature-gebunden — mit no-default-feature stünde dem
 # prod-Env sonst KEIN Task zur Verfügung (auch 'score' nicht).
 score = { cmd = "python run_production.py", description = "Production-Scoring (CLI). Beispiel: pixi run -e prod score -- --bundle runs/bundles/... --x data.parquet --out scores.csv" }
-scoring = { cmd = "python production/run_scoring.py", description = "Produktivsetzung: Config-getriebenes Scoring mit SAS-XPT + Monitoring. Beispiel: pixi run -e prod scoring -- --config production/scoring_ph.yml" }
+scoring = { cmd = "python production/run_scoring.py", description = "Produktivsetzung: Config-getriebenes Scoring mit SAS-XPT + Monitoring. Beispiel: pixi run -e prod scoring -- --config production/scoring_hr.yml" }
 scoring-saspy = { cmd = "python production/run_scoring_saspy.py", description = "Produktivsetzung über saspy: SAS-Library → Bundle → SAS-Library. Beispiel: pixi run -e prod scoring-saspy -- --config production/scoring_<usecase>.yml (Vorlage: scoring_template_saspy.yml)" }
 
 [feature.prod.pypi-dependencies]

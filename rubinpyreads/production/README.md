@@ -15,7 +15,7 @@ Scoring-Kern (`score_dataframe`) für beide:
 
 | `runner:` | Input | Output | Vorlage | Beispiel-Use-Case |
 |---|---|---|---|---|
-| `file` (Default) | Datei (parquet/csv/sas7bdat) | SAS-XPT (+ optional CSV) | `scoring_template_file.yml` | `scoring_ph.yml` |
+| `file` (Default) | Datei (parquet/csv/sas7bdat) | SAS-XPT (+ optional CSV) | `scoring_template_file.yml` | `scoring_hr.yml` |
 | `saspy` | SAS-Library (via saspy `sd2df`) | SAS-Library (via `df2sd` + `PROC APPEND`) | `scoring_template_saspy.yml` | — |
 
 Pro Use-Case entsteht eine `scoring_<usecase>.yml` in diesem Ordner als
@@ -31,9 +31,9 @@ Hauptmodell; bei Multi-Treatment `SCORE_P1`, `SCORE_P2`, …) · optional
 (automatisch, Format per `timestamp_format`).
 
 ```bash
-pixi run -e prod python production/run_scoring.py --config production/scoring_ph.yml
+pixi run -e prod python production/run_scoring.py --config production/scoring_hr.yml
 # Pfad-Overrides ohne Config-Änderung:
-python production/run_scoring.py --config production/scoring_ph.yml \
+python production/run_scoring.py --config production/scoring_hr.yml \
     --input neuer_datensatz.parquet --bundle runs/bundles/<id> --output ziel.xpt
 ```
 

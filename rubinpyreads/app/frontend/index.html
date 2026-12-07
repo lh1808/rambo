@@ -3460,7 +3460,7 @@ const PSelection = ({cfg,set}) => {
     </Sec>
 
     <Sec title="Bundle-Export" accent="#059669">
-      <Lead>Exportiert alle Artefakte in ein Verzeichnis: Modelle (.pkl), Preprocessor, Config, Registry. Grundlage für <strong>run_production.py</strong> (Batch-Scoring) und <strong>run_promote.py</strong> (Champion wechseln). Ohne Bundle können Modelle nicht außerhalb der Analyse-Pipeline verwendet werden.</Lead>
+      <Lead>Exportiert alle Artefakte in ein Verzeichnis: Modelle (.pkl), Preprocessor, Config, Registry. Grundlage für <strong>run_production.py</strong> (Batch-Scoring). Ohne Bundle können Modelle nicht außerhalb der Analyse-Pipeline verwendet werden.</Lead>
       <Toggle label="Bundle-Export aktivieren" checked={cfg.bundleEnabled} onChange={v=>set({...cfg,bundleEnabled:v})}/>
       {cfg.bundleEnabled&&<>
         <Toggle label="Bundle in MLflow loggen" checked={cfg.bundleMlflow!==false} onChange={v=>set({...cfg,bundleMlflow:v})} help="Das Bundle-Verzeichnis als MLflow-Artifact hochladen. Macht es über das MLflow-UI auffindbar."/>

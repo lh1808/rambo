@@ -54,7 +54,6 @@ Die wichtigsten Einstiege:
 - `run_analysis.py` – startet die Analyse-Pipeline (erzeugt `analysis_report.html`)
 - `run_production.py` – startet die Production-Pipeline (Scoring)  
 - `run_explain.py` – erzeugt Explainability-Artefakte auf Bundle-Basis  
-- `run_promote.py` – setzt manuell einen anderen Champion im Bundle  
 - `config.yml` – zentrale Konfigurationsdatei
 
 

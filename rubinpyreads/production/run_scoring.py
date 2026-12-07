@@ -12,7 +12,7 @@ run_scoring_saspy.main() delegiert.
 
 Aufruf (Config-getrieben, CLI nur für Pfad-Overrides beim lokalen Testen):
 
-    python production/run_scoring.py --config production/scoring_ph.yml
+    python production/run_scoring.py --config production/scoring_hr.yml
     python production/run_scoring.py --config ... --input other.parquet --bundle <dir>
 
 Design-Entscheidungen (abgestimmt):
@@ -697,7 +697,7 @@ def run_scoring(cfg: Dict[str, Any]) -> Dict[str, Any]:
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s [%(name)s] %(message)s")
     ap = argparse.ArgumentParser(description="rubin Production-Scoring → SAS XPT + Monitoring-JSON")
-    ap.add_argument("--config", required=True, help="Pfad zur Scoring-YAML (z. B. production/scoring_ph.yml)")
+    ap.add_argument("--config", required=True, help="Pfad zur Scoring-YAML (z. B. production/scoring_hr.yml)")
     ap.add_argument("--input", default=None, help="Override: input.path")
     ap.add_argument("--bundle", default=None, help="Override: bundle")
     ap.add_argument("--output", default=None, help="Override: output.xpt_path")

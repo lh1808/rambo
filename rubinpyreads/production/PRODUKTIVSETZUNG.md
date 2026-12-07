@@ -5,7 +5,7 @@ welche Dateien angelegt oder angepasst werden, was Pflicht und was optional
 ist, und wie der Erstlauf verifiziert wird. Kurzreferenz der einzelnen
 Optionen: [README.md](README.md). Kopiervorlagen mit allen Feldern und
 Pflicht/Optional-Markierung: `scoring_template_file.yml` (Datei-Flow) und
-`scoring_template_saspy.yml` (saspy-Flow); `scoring_ph.yml` ist ein
+`scoring_template_saspy.yml` (saspy-Flow); `scoring_hr.yml` ist ein
 konkreter, gelebter Use-Case.
 
 ## Auf einen Blick: Neuen Score produktiv setzen
@@ -52,7 +52,7 @@ hinterlässt ein **Monitoring-JSON** als Kontrollausdruck.
 | Datei | Rolle | Anpassen? |
 |---|---|---|
 | `production/scoring_template_*.yml` | Kopiervorlagen (Datei-/saspy-Flow): alle Felder, PFLICHT/optional markiert. | Nie — nur kopieren |
-| `production/scoring_<usecase>.yml` | **Der Use-Case.** Definiert Transport, Input, Bundle, Modellauswahl, Output, Monitoring. | **Pro Use-Case anlegen** (Kopie der passenden Vorlage; Beispiel: `scoring_ph.yml`) |
+| `production/scoring_<usecase>.yml` | **Der Use-Case.** Definiert Transport, Input, Bundle, Modellauswahl, Output, Monitoring. | **Pro Use-Case anlegen** (Kopie der passenden Vorlage; Beispiel: `scoring_hr.yml`) |
 | `production/run_scoring.sh` | Generisches Job-Skript: Clone → pixi-Env → Scoring-Schleife. | **Nie.** Steuerung ausschließlich über die Job-Datei |
 | `production/run_scoring.py` | Datei-Flow (parquet/csv/sas7bdat → XPT). | Nie |
 | `production/run_scoring_saspy.py` | SAS-Library-Flow (`sd2df` → `df2sd`/`PROC APPEND`). | Nie |
@@ -207,7 +207,7 @@ Test-Override, `--help` zeigt alles; Env wird nicht gelesen):
 
 | Conf-Key | Default | Bedeutung |
 |---|---|---|
-| `SCORING_CONFIGS` | `production/scoring_ph.yml` | Leerzeichen-Liste der zu fahrenden Configs — **hier** kommen neue Use-Cases dazu. Jeder Score läuft in einem eigenen Python-Prozess (Speicher wird zwischen Scores vollständig freigegeben) |
+| `SCORING_CONFIGS` | — (Pflicht; ohne Angabe bricht der Job mit Exit 2 ab) | Leerzeichen-Liste der zu fahrenden Configs, z. B. `production/scoring_hr.yml` — **hier** kommen neue Use-Cases dazu. Jeder Score läuft in einem eigenen Python-Prozess (Speicher wird zwischen Scores vollständig freigegeben) |
 | `GIT_REF` | `master` | **Für Prod pinnen** — annotiertes Tag empfohlen (Shallow-Clone, schnell); Commit-SHAs funktionieren über den automatischen Fallback (voller Clone + Checkout, langsamer). Pinnt Code **und** `pixi.lock` als Einheit, `--frozen` installiert exakt diesen Stand |
 | `CONTINUE_ON_ERROR` | `0` | `1`: alle Scores versuchen; Exit ≠ 0, wenn einer scheitert |
 | `REQUIRE_PINNED_REF` | `0` | `1` **für Prod-Jobs empfohlen**: Abbruch (Exit 2), wenn `GIT_REF` ein Branch ist — statt nur Warnung |

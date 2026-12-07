@@ -35,7 +35,7 @@ set -euo pipefail
 
 # ── Defaults (die Job-Datei überschreibt; nicht Gesetztes bleibt so) ────────
 # Job-Parameter — die drei Angaben, die ein Job typischerweise setzt:
-SCORING_CONFIGS="production/scoring_ph.yml"  # Leerzeichen-Liste (Pfade ohne Leerzeichen)
+SCORING_CONFIGS=""      # Pflicht (Job-Datei): Leerzeichen-Liste, z. B. "production/scoring_hr.yml" (Pfade ohne Leerzeichen)
 GIT_REF="master"        # Für Prod pinnen: Tag (empfohlen, Shallow-Clone) oder Commit-SHA
 CONTINUE_ON_ERROR=0     # 1 = alle Scores versuchen, Exit 1 bei Teilfehlern (Default: Fail-Fast)
 REQUIRE_PINNED_REF=0    # 1 = Abbruch statt Warnung, wenn GIT_REF ein Branch ist (Prod-Empfehlung)
@@ -212,6 +212,14 @@ setup_environment() {
 }
 
 # ── Ablauf ──────────────────────────────────────────────────────────────────
+# Kein Use-Case als stiller Standard: ohne SCORING_CONFIGS würde sonst ein Job
+# ohne (oder mit unvollständiger) Job-Datei unbemerkt einen fremden Use-Case scoren.
+if [[ -z "${SCORING_CONFIGS// /}" ]]; then
+  log "FEHLER: SCORING_CONFIGS ist nicht gesetzt."
+  log "        In der Job-Datei angeben, z. B. SCORING_CONFIGS=\"production/scoring_hr.yml\""
+  log "        (Aufruf: bash production/run_scoring.sh production/jobs/job_<usecase>.conf)."
+  exit 2
+fi
 START_TS=$(date +%s)
 log "=== rubin Production-Scoring: Start (ref=${GIT_REF}, env=${PIXI_ENV}) ==="
 
