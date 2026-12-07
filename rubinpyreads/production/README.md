@@ -43,11 +43,12 @@ python production/run_scoring.py --config production/scoring_ph.yml \
 Repo, die **ausgeführte Kopie liegt auf dem Domino File System** (z. B.
 `/mnt/Production/<usecase>/run_scoring.sh`) — nach Repo-Änderungen
 dorthin synchronisieren. Ablauf: frischer Clone (pinnbar via `GIT_REF`,
-für Prod-Läufe Tag/Commit statt `master` empfohlen) → pixi-Install (mit `pixi.lock` im
-Repo: `--frozen`, exakter Lockfile-Stand ohne Re-Solve; ohne Lockfile — aktueller
-Stand, `pixi.lock` ist gitignored — löst pixi anhand der Version-Pins, mit
-Warnung im Log; **Empfehlung: `pixi.lock` für Prod-Reproduzierbarkeit
-committen**, dann greift automatisch `--frozen`; kein `pixi add` auf dem Executor) →
+für Prod-Läufe Tag/Commit statt `master` empfohlen) → pixi-Install
+(`pixi install --frozen -e prod`: exakter Stand des **eingecheckten** `pixi.lock`,
+ohne Re-Solve und ohne externe Mapping-/Repodata-Zugriffe; fehlt das Lockfile im
+geklonten Stand, bricht das Skript mit klarer Meldung ab — ein Fallback-Resolve
+auf dem Executor bräuchte u. a. das externe Conda↔PyPI-Mapping und scheiterte
+dort früher mit Netzfehlern; kein `pixi add` auf dem Executor) →
 Scoring-Schleife (ein eigener Python-Prozess pro Config; ein Einstieg —
 `run_scoring.py` routet intern anhand des `runner:`-Keys). Parametrisierung über eine
 **Job-Datei** (`production/jobs/job_<uc>.conf`, flache `KEY="wert"`-Syntax,

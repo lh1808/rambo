@@ -190,15 +190,25 @@ setup_environment() {
   # pixi-Environment aus dem Lockfile (deterministisch, kein Solver-Lauf).
   # KEIN 'pixi add' auf dem Executor — alle Abhängigkeiten stehen in der
   # pixi.toml (prod-Feature).
+  #
+  # Ohne Lockfile wird HART abgebrochen (kein Fallback-Resolve mehr): Ein
+  # Re-Solve auf dem Executor bräuchte u. a. das Conda↔PyPI-Mapping — für
+  # Channels ohne Mapping-Eintrag versucht pixi dann prefix.dev zu erreichen,
+  # was ohne Internetzugriff mit DNS-/Netzfehlern scheitert. Genau so sahen
+  # die früheren "manchmal Netzfehler in Prod" aus: pixi.lock war gitignored,
+  # der frische Clone hatte nie eins, und der stille Fallback löste jedes Mal
+  # neu auf. pixi.lock ist jetzt versioniert; ein neues Lock entsteht nur
+  # bewusst lokal (siehe README-Schnellstart) und wird committet.
   log "--- Pixi Install (-e ${PIXI_ENV}) ---"
   pixi --version
-  if [[ -f pixi.lock ]]; then
-    log "pixi.lock gefunden → deterministische Installation (--frozen)."
-    pixi install --frozen -e "${PIXI_ENV}"
-  else
-    log "WARNUNG: kein pixi.lock im Repo — pixi löst die Versionen zur Laufzeit."
-    pixi install -e "${PIXI_ENV}"
+  if [[ ! -f pixi.lock ]]; then
+    log "FEHLER: kein pixi.lock im geklonten Stand (${GIT_REF})."
+    log "        Prod installiert ausschließlich deterministisch aus dem eingecheckten Lockfile."
+    log "        Bitte pixi.lock committen (lokal: TLS-Exports setzen, 'pixi install', Lock einchecken)."
+    exit 2
   fi
+  log "pixi.lock gefunden → deterministische Installation (--frozen)."
+  pixi install --frozen -e "${PIXI_ENV}"
 }
 
 # ── Ablauf ──────────────────────────────────────────────────────────────────

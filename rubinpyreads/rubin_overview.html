@@ -360,12 +360,12 @@ section { animation: fadeSlideIn .4s ease both; }
 </section>
 <!-- 3 QUICKSTART -->
 <section id="quickstart"><h2>3. Schnellstart</h2>
-<h4>Environment aufsetzen (empfohlen: pixi)</h4><pre>pixi install                                     # Environment aufbauen
+<h4>Environment aufsetzen (empfohlen: pixi)</h4><pre>pixi install --frozen                            # Environment exakt nach eingechecktem pixi.lock (keine Vorab-Schritte)
 pixi run app                                       # Web-UI starten (Port 8501)
 pixi run test                                      # Tests ausführen</pre>
-<div class="info-box"><strong>Hinweis:</strong> <code>pixi install</code> erzeugt automatisch ein <code>pixi.lock</code>, das exakte Paketversionen fixiert – ins Repo einchecken!
-<details><summary>TLS im Firmennetz (HUK-Coburg / Nexus-Proxy)</summary><div class="detail-content">
-<p>Vor <code>pixi install</code> müssen zwei Umgebungsvariablen gesetzt sein:</p>
+<div class="info-box"><strong>Hinweis:</strong> Das eingecheckte <code>pixi.lock</code> fixiert exakte Paketversionen — <code>pixi install --frozen</code> installiert es ohne Re-Solve und ohne Netz-Auflösung und funktioniert immer direkt. Ein neues Lockfile entsteht nur bewusst (Dependencies in <code>pixi.toml</code> geändert / Lock veraltet); danach das neue <code>pixi.lock</code> committen.
+<details><summary>TLS im Firmennetz (HUK-Coburg / Nexus-Proxy) — nur für den Re-Solve</summary><div class="detail-content">
+<p>Nur wenn ein <strong>neues</strong> <code>pixi.lock</code> erzeugt werden soll, müssen vor <code>pixi install</code> (ohne <code>--frozen</code>) zwei Umgebungsvariablen gesetzt sein:</p>
 <pre>export PIXI_TLS_ROOT_CERTS="all"   # Conda-Channels über Nexus
 export UV_NATIVE_TLS=true           # PyPI-Pakete über Nexus (uv/rustls)</pre>
 <p>Am besten in <code>.devboxrc</code> oder <code>devbox-setup</code> hinterlegen. Ohne sie scheitert die PyPI-Auflösung mit <code>invalid peer certificate: UnknownIssuer</code>.</p>
@@ -443,7 +443,7 @@ export UV_NATIVE_TLS=true           # PyPI-Pakete über Nexus (uv/rustls)</pre>
 <p>Für die wiederkehrende Produktivsetzung gibt es <strong>einen</strong> Config-getriebenen Einstieg: <code>production/run_scoring.py</code>. Der Top-Level-Key <code>runner:</code> der jeweiligen YAML wählt den Transport — <code>file</code> (Datei → XPT, Default) oder <code>saspy</code> (SAS-Library → SAS-Library; wird intern an <code>run_scoring_saspy.py</code> delegiert, gemeinsamer Scoring-Kern). Pro Use-Case eine YAML (Kopiervorlagen mit PFLICHT/optional-Markierung: <code>scoring_template_file.yml</code> / <code>scoring_template_saspy.yml</code>; gelebtes Beispiel: <code>scoring_ph.yml</code>); die Loader validieren Schlüssel strikt (Tippfehler → Vorschlag). Ablauf: Input lesen (parquet/csv/sas7bdat bzw. gechunkter <code>sd2df</code>-Pull; Spalten-Pruning auf Bundle-Features + IDs), optional Inf→NaN (→ die im Bundle gelernte Missing-Behandlung greift), <code>preprocessor.transform</code>, Batch-Scoring, Meta-Spalten, Export. <strong>Modellauswahl unabhängig vom Champion:</strong> <code>SCORE_P</code>/<code>SCORE_B</code>/<code>extra_models</code> nehmen jeden Bundle-Modellnamen („champion" ist nur ein Alias); Modelle werden lazy geladen. Bei Multi-Treatment expandiert <code>SCORE_P</code> zu <code>SCORE_P1…</code> (auch in <code>column_order</code>). Für mehrere Bundles gegen <em>dieselbe</em> Quelle gibt es den Ein-Lade-Modus (<code>scores:</code>-Liste — ein Ladevorgang, Union der Feature-Teilmengen). Schritt-für-Schritt-Anleitung: <code>production/PRODUKTIVSETZUNG.md</code>.</p>
 <p><strong>XPT V5</strong> (Vorgabe vieler Zielsysteme) kappt Variablennamen auf 8 Zeichen — das Skript loggt das Mapping, schreibt es ins Monitoring und lehnt Kürzungs-Kollisionen hart ab; die vollen Namen stehen in den Column-Labels. Die XPT wird bewusst <em>überschrieben</em> (Historisierung macht das Zielsystem).</p>
 <p><strong>Monitoring-JSON</strong> pro Lauf (versioniert <code>&lt;name&gt;_&lt;YYYY-DDD&gt;_&lt;HHMMSS&gt;.json</code> in <code>monitoring/</code> neben der XPT, plus <code>_latest.json</code>): Laufzeit, Input-Umfang, Bundle-Infos inkl. Versions-Abgleich, fehlende/verworfene Spalten, Inf-Zellen, <strong>−1-Rate pro kategorialer Spalte</strong> (Drift-Signal, Warnung &gt;1&nbsp;%), Score-Statistiken pro Spalte.</p>
-<p>Domino-Job: <code>production/run_scoring.sh</code> (generisch; Master im Repo, Kopie auf dem Domino-FS) — frischer Clone mit pinnbarem <code>GIT_REF</code> (Branch-Refs erzeugen eine Warnung; <code>--require-pinned</code> — für Prod-Jobs empfohlen — erzwingt Tag/SHA per Abbruch), <code>pixi install --frozen -e prod</code>, Service-User-tauglich. <code>--configs</code> fährt beliebig viele Use-Cases (Steuerung über versionierte Job-Dateien unter <code>production/jobs/</code>; Flags als Test-Override), jeder in einem eigenen Python-Prozess über denselben Einstieg; das Routing anhand des <code>runner:</code>-Keys übernimmt <code>run_scoring.py</code> selbst, gemischte Jobs sind möglich.</p>
+<p>Domino-Job: <code>production/run_scoring.sh</code> (generisch; Master im Repo, Kopie auf dem Domino-FS) — frischer Clone mit pinnbarem <code>GIT_REF</code> (Branch-Refs erzeugen eine Warnung; <code>REQUIRE_PINNED_REF=1</code> in der Job-Datei — für Prod-Jobs empfohlen — erzwingt Tag/SHA per Abbruch), <code>pixi install --frozen -e prod</code> aus dem eingecheckten <code>pixi.lock</code> (fehlt das Lockfile im geklonten Stand, bricht das Skript hart ab — kein Fallback-Resolve, keine externen Mapping-Zugriffe), Service-User-tauglich. <code>SCORING_CONFIGS</code> fährt beliebig viele Use-Cases (Steuerung über versionierte Job-Dateien unter <code>production/jobs/</code>; <code>--skip-setup</code>/<code>--run-cmd</code> als Test-Override), jeder in einem eigenen Python-Prozess über denselben Einstieg; das Routing anhand des <code>runner:</code>-Keys übernimmt <code>run_scoring.py</code> selbst, gemischte Jobs sind möglich.</p>
 </div></details>
 <details><summary>Schema-Check und Dtype-Alignment</summary><div class="detail-content">
 <p>Fehlende Spalten werden mit NaN aufgefüllt, überzählige ignoriert. Ein <code>schema_report.json</code> dokumentiert Abweichungen. Datentypen werden anhand von <code>dtypes.json</code> aligned — stabiles Scoring auch bei leicht abweichenden Inputs.</p>
@@ -455,7 +455,7 @@ export UV_NATIVE_TLS=true           # PyPI-Pakete über Nexus (uv/rustls)</pre>
 <tr><td>Methoden</td><td>SHAP (Standard, zweistufiger SHAP-Fallback (EconML-Plots → generische SHAP-Werte))</td></tr>
 <tr><td>Artefakte (MLflow)</td><td>Summary (Beeswarm + Impact), CATE-Profile, Dependence, Scatter, Importance-CSV</td></tr>
 <tr><td>Modell</td><td>Champion (automatisch ermittelt oder <code>selection.manual_champion</code>)</td></tr>
-<tr><td>Sampling</td><td><code>n_shap_values</code> (Default 10.000) für Performance bei großen Datensätzen</td></tr></table>
+<tr><td>Sampling</td><td><code>n_shap_values</code> (Default 1.000) für Performance bei großen Datensätzen</td></tr></table>
 </section>
 <!-- 5 CONFIGURATION -->
 <section id="config"><h2>5. Konfiguration (config.yml)</h2>
@@ -740,7 +740,7 @@ export UV_NATIVE_TLS=true           # PyPI-Pakete über Nexus (uv/rustls)</pre>
 <p>Einstellungen für Feature-Importance-Plots (SHAP-Analyse).</p>
 <table><tr><th>Feld</th><th>Typ</th><th>Default</th><th>Beschreibung</th></tr>
 <tr><td><code>shap_values.calculate_shap_values</code></td><td><code>bool</code></td><td><code>false</code></td><td>Explainability im Analyselauf: SHAP-Analyse (zweistufiger Fallback), Importance-Plots für den Champion. Artefakte werden als MLflow-Artefakte geloggt.</td></tr>
-<tr><td><code>shap_values.n_shap_values</code></td><td><code>int</code></td><td><code>10000</code></td><td>Max. Stichprobe für SHAP-Berechnung</td></tr>
+<tr><td><code>shap_values.n_shap_values</code></td><td><code>int</code></td><td><code>1000</code></td><td>Max. Stichprobe für SHAP-Berechnung</td></tr>
 <tr><td><code>shap_values.top_n_features</code></td><td><code>int</code></td><td><code>20</code></td><td>Anzahl Features in Plots/Reports</td></tr>
 <tr><td><code>shap_values.num_bins</code></td><td><code>int</code></td><td><code>10</code></td><td>Binning für PDP-Plots</td></tr></table>
 <h3 id="cfg-output">5.15 optional_output</h3>

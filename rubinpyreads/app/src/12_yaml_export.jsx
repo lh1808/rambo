@@ -123,9 +123,11 @@ const buildYaml = (cfg, sp, spFmt) => {
     if(cfg.eval_y_file) a(`  eval_y_file: ${cfg.eval_y_file}`);
     if(cfg.eval_s_file) a(`  eval_s_file: ${cfg.eval_s_file}`);
   }
-  // Gruppen-Datei (Gruppen-CV): kein eigenes UI-Feld — Passthrough, damit ein
-  // importierter expliziter Pfad den Export-Roundtrip überlebt. Der Normalfall
-  // (groups.parquet neben x_file) braucht keinen Eintrag (Auto-Erkennung).
+  // Gruppen-Datei (Gruppen-CV): gesetzt vom DataPrep-Done-Handler, wenn
+  // Gruppen-Folds aktiv waren (outPath/groups.parquet), oder per YAML-Import
+  // (expliziter Pfad überlebt den Roundtrip). Die Analyse würde die Datei
+  // neben x_file zwar auch auto-erkennen - der explizite Eintrag macht
+  // config_ui.yml selbsterklärend.
   if(cfg.groups_file) a(`  groups_file: ${cfg.groups_file}`);
   if(cfg.eval_mask_file && cfg.validateOn !== "external") {
     if(Array.isArray(cfg.eval_mask_file)) {
@@ -269,7 +271,7 @@ const buildYaml = (cfg, sp, spFmt) => {
   a("shap_values:");
   a(`  calculate_shap_values: ${!!cfg.explEnabled}`);
   if(cfg.explEnabled) {
-    a(`  n_shap_values: ${cfg.explSampleSize||10000}`);
+    a(`  n_shap_values: ${cfg.explSampleSize||1000}`);
     a(`  top_n_features: ${cfg.explTopN||20}`);
     a(`  num_bins: ${cfg.shapBins||10}`);
   }

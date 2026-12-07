@@ -267,7 +267,7 @@ const PRun = ({cfg,setPg,sp,spFmt,onRunningChange,onDoneChange,totalFits}) => {
             {(running || (done && logText)) && logText && (
               <div style={{marginTop:14}}>
                 <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:6}}>
-                  <span style={{fontSize:12,fontWeight:600,color:"#57606a",letterSpacing:0.3,textTransform:"uppercase"}}>Pipeline-Logs</span>
+                  <span style={{fontSize:12.5,fontWeight:600,color:"#57606a",letterSpacing:0.1}}>Pipeline-Logs</span>
                   <div style={{display:"flex",gap:8,alignItems:"center"}}>
                     <span style={{fontSize:10,color:"#999",fontFamily:MONO}}>{(logText.split("\n").length)} Zeilen</span>
                     <span onClick={()=>setShowLogs(p=>!p)} style={{fontSize:11,color:"#9B111E",cursor:"pointer",fontWeight:600}}>{showLogs?"Ausblenden":"Einblenden"}</span>

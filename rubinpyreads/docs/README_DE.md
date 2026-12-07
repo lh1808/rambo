@@ -65,25 +65,29 @@ Die wichtigsten Einstiege:
 [Pixi](https://pixi.sh) verwaltet alle Dependencies (Python, conda-forge, PyPI) automatisch
 und erzeugt ein reproduzierbares Lockfile.
 
-> **Wichtig — TLS im Firmennetz:** Die beiden Environment-Variablen `PIXI_TLS_ROOT_CERTS`
-> und `UV_NATIVE_TLS` **müssen gesetzt sein, bevor** `pixi install` aufgerufen wird.
-> Ohne sie scheitert die PyPI-Auflösung mit `invalid peer certificate: UnknownIssuer`.
+> **Standardweg: `pixi install --frozen`.** Das eingecheckte `pixi.lock` wird exakt so
+> installiert, wie es im Repo liegt — **kein** Re-Solve, **keine** externen Zugriffe auf
+> Repodata oder Conda↔PyPI-Mappings. Dafür sind **keine Vorab-Schritte nötig**; der Befehl
+> funktioniert immer direkt.
 >
-> Am besten in `.devboxrc` oder `devbox-setup` hinterlegen, damit sie beim Workspace-Start
-> automatisch gesetzt werden:
+> **Nur wenn ein neues `pixi.lock` erzeugt werden soll** — weil Dependencies in `pixi.toml`
+> geändert wurden oder das Lockfile veraltet ist —, braucht der Re-Solve die beiden
+> TLS-Variablen **bevor** `pixi install` (ohne `--frozen`) aufgerufen wird. Ohne sie
+> scheitert die PyPI-Auflösung mit `invalid peer certificate: UnknownIssuer`:
 >
 > ```bash
-> # .devboxrc oder devbox-setup
+> # Nur für den Re-Solve (neues pixi.lock) nötig — gern in .devboxrc/devbox-setup hinterlegen:
 > export PIXI_TLS_ROOT_CERTS="all"   # Conda-Channels über Nexus
-> export UV_NATIVE_TLS=true            # PyPI-Pakete über Nexus (uv/rustls)
+> export UV_NATIVE_TLS=true          # PyPI-Pakete über Nexus (uv/rustls)
+> pixi install                       # löst neu auf und schreibt pixi.lock
 > ```
+>
+> Das aktualisierte `pixi.lock` anschließend committen — danach gilt für alle wieder
+> der Frozen-Standardweg.
 
 ```bash
 cd rubin_repo
-# Falls nicht über .devboxrc gesetzt:
-export PIXI_TLS_ROOT_CERTS="all"  # Firmennetz: Conda-Channels
-export UV_NATIVE_TLS=true           # Firmennetz: PyPI-Pakete (uv)
-pixi install                # Environment aufbauen (einmalig, inkl. PyPI-Pakete)
+pixi install --frozen       # Environment exakt nach eingechecktem pixi.lock (keine Vorab-Schritte)
 pixi run demo-data          # Synthetische Demo-Daten nach data/processed/
 pixi run analyze-quick      # Smoke-Test (erwartet X/T/Y.parquet unter data/processed/)
 pixi run app                # Web-UI starten
@@ -92,9 +96,10 @@ pixi run test               # Tests ausführen
 
 Alle verfügbaren Tasks: `pixi task list`
 
-> **Hinweis:** `pixi install` erzeugt automatisch ein `pixi.lock`, das exakte Paketversionen
-> fixiert. Diese Datei sollte ins Repository eingecheckt werden, damit alle Teammitglieder
-> identische Environments erhalten. Die Dateien `requirements.txt` und
+> **Hinweis:** Das eingecheckte `pixi.lock` fixiert exakte Paketversionen — `pixi install
+> --frozen` baut daraus auf jeder Maschine ein identisches Environment. Ein neues Lockfile
+> entsteht nur bewusst über den Re-Solve-Weg im Kasten oben (TLS-Variablen exportieren,
+> `pixi install` ohne `--frozen`, Lock committen). Die Dateien `requirements.txt` und
 > `app/requirements_app.txt` dienen als pip-Fallback und werden über
 > `pixi run sync-requirements` aus `pyproject.toml` generiert.
 

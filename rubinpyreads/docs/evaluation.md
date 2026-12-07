@@ -94,7 +94,7 @@ Für die vollständige Plot-Ausgabe werden benötigt:
 - `econml` (bereits Kernabhängigkeit)
 - `scipy` (für DRTester-Nuisance)
 
-Alle Pakete werden automatisch über `pixi install` installiert (empfohlen). Alternativ sind sie auch in `requirements.txt` enthalten.
+Alle Pakete werden automatisch über `pixi install --frozen` installiert (empfohlen). Alternativ sind sie auch in `requirements.txt` enthalten.
 
 
 ## Policy-Value-Vergleich gegen einen Referenzscore (z. B. historischer Score)

@@ -47,9 +47,13 @@ openpyxl = ">=3.0"
 pyyaml = ">=6.0"
 
 # ── PyPI-Pakete ──
-# Voraussetzung: export PIXI_TLS_ROOT_CERTS="all" UND export UV_NATIVE_TLS=true VOR pixi install
+# Standardweg: `pixi install --frozen` — installiert das eingecheckte pixi.lock exakt,
+# ohne Re-Solve und ohne externe Mapping-/Repodata-Zugriffe. KEINE Vorab-Schritte nötig.
+# NUR wenn ein neues pixi.lock erzeugt werden soll (Dependencies geändert / Lock veraltet):
+# export PIXI_TLS_ROOT_CERTS="all" UND export UV_NATIVE_TLS=true VOR `pixi install`
+# (ohne --frozen), danach das neue pixi.lock committen.
 # Am besten in .devboxrc oder devbox-setup hinterlegen.
-# Hinzufügen: pixi add --pypi <paket>
+# Hinzufügen: pixi add --pypi <paket>  (macht einen Re-Solve → siehe oben)
 [pypi-dependencies]
 rubin = { path = ".", editable = true }
 catboost = ">=1.2.7"  # numpy-2-ABI: aeltere 1.2.x segfaulten beim ersten fit()

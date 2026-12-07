@@ -153,7 +153,7 @@ def _import_saspy():
     except ImportError as e:
         raise ImportError(
             "saspy ist nicht installiert — der SAS-Library-Einstieg benötigt es. "
-            "Installation: pip install -e \".[saspy]\" bzw. pixi install -e prod. "
+            "Installation: pip install -e \".[saspy]\" bzw. pixi install --frozen -e prod. "
             "Die SAS-Verbindung wird über sascfg_personal.py konfiguriert "
             "(https://sassoftware.github.io/saspy/configuration.html)."
         ) from e

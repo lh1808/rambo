@@ -572,7 +572,7 @@ class ShapConfig(BaseModel):
     calculate_shap_values: bool = False
 
     # Aktiv genutzt von der Analyse-Pipeline und run_explain.py:
-    n_shap_values: int = 10_000
+    n_shap_values: int = 1_000
     top_n_features: int = 20
     num_bins: int = 10
 

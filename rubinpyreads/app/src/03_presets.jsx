@@ -27,7 +27,7 @@ const ADDON_PRESETS = [
     cfg:{fsEnabled:true,fsMethods:["catboost_importance","causal_forest"],fsCorrThresh:0.9,fsMaxFeatures:77}},
   // ── Erklärbarkeit ──
   {key:"explainability",label:"Explainability",desc:"SHAP-Analyse des Champions",group:"interpret",
-    cfg:{explEnabled:true,explSampleSize:10000,explTopN:20}},
+    cfg:{explEnabled:true,explSampleSize:1000,explTopN:20}},
   // ── Tuning-Regularisierung ──
   {key:"reg_moderate",label:"Moderat",desc:"Milde Penalty: Meta-BLT 20%, Final (FMT/CFT) 20%. Für moderate Stichproben.",group:"regularization",
     cfg:{overfitPenalty:0.2,overfitTolerance:0.2,fmtOverfitPenalty:0.2,fmtOverfitTolerance:0.1,cfOverfitPenalty:0.2,cfOverfitTolerance:0.1}},

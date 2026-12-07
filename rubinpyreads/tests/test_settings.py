@@ -278,7 +278,7 @@ class TestLoadConfig:
         path = _write_config(tmp_path, minimal_raw)
         cfg = load_config(path)
         assert cfg.shap_values.calculate_shap_values is False
-        assert cfg.shap_values.n_shap_values == 10_000
+        assert cfg.shap_values.n_shap_values == 1_000
         assert cfg.shap_values.top_n_features == 20
         assert cfg.shap_values.num_bins == 10
 

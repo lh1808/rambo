@@ -9,10 +9,16 @@ Der Fokus liegt auf einer konsistenten Struktur, klaren Zuständigkeiten und sta
 Es verwaltet Python, conda-forge- und PyPI-Pakete einheitlich und erzeugt ein
 reproduzierbares Lockfile (`pixi.lock`).
 
+Standardweg ist `pixi install --frozen`: Das eingecheckte `pixi.lock` wird exakt
+installiert, ohne Re-Solve und ohne Netz-Auflösung — Vorab-Schritte sind dafür nicht
+nötig. Nur wenn Dependencies geändert wurden (neues `pixi.lock` nötig), gilt der
+Re-Solve-Weg aus dem README-Schnellstart (TLS-Variablen exportieren, `pixi install`
+ohne `--frozen`, Lock committen).
+
 ```bash
-# Dev-Environment aufbauen (Tests + Linting)
+# Dev-Environment aufbauen (Tests + Linting) — exakt nach eingechecktem pixi.lock
 cd rubin_repo
-pixi install -e dev
+pixi install --frozen -e dev
 
 # Tests ausführen
 pixi run test

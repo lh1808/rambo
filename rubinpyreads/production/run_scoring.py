@@ -595,7 +595,7 @@ def run_scoring(cfg: Dict[str, Any]) -> Dict[str, Any]:
         raise ImportError(
             "pyreadstat ist nicht installiert — der SAS-XPT-Export in Schritt 5 "
             "würde fehlschlagen. Installation: pip install 'pyreadstat>=1.2' "
-            "bzw. pixi install (in pixi.toml enthalten)."
+            "bzw. pixi install --frozen (in pixi.toml/pixi.lock enthalten)."
         ) from e
 
     now = datetime.now(timezone.utc)

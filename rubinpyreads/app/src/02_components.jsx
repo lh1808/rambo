@@ -59,9 +59,26 @@ const Sec = ({title,children,accent,sub}) => (
 );
 const Info = ({children,type}) => {
   const m = {warn:{bg:"#fffbeb",border:C.gold,text:"#7a5a00"},success:{bg:"#e8f5ec",border:C.green,text:C.green},error:{bg:"#fff0f0",border:"#cf222e",text:"#cf222e"}};
-  const s = m[type]||{bg:C.rose,border:C.light,text:C.textSec};
-  return <div style={{background:s.bg,borderLeft:`4px solid ${s.border}`,padding:"11px 18px",borderRadius:`0 ${R}px ${R}px 0`,margin:"12px 0",fontSize:13.5,color:s.text,lineHeight:1.65}}>{children}</div>;
+  const s = m[type]||{bg:"#f6f3f3",border:"#c5b9bb",text:C.textSec};
+  return <div style={{background:s.bg,borderLeft:`3px solid ${s.border}`,padding:"9px 14px",borderRadius:`0 ${R}px ${R}px 0`,margin:"10px 0",fontSize:12.5,color:s.text,lineHeight:1.55}}>{children}</div>;
 };
+// Lead: Abschnitts-Einleitung als ruhiger Fließtext. Hinweis-Boxen (Info)
+// bleiben echten Hinweisen und Zuständen vorbehalten.
+const Lead = ({children}) => (
+  <p style={{fontSize:12.5,color:C.textSec,lineHeight:1.55,margin:"0 0 14px 0",maxWidth:820}}>{children}</p>
+);
+// SubHead: Zwischenüberschrift in normaler Schreibweise; ein optionaler Zusatz
+// (hint) steht ruhig dahinter, color färbt z. B. Modellfamilien.
+const SubHead = ({children,hint,color,mt}) => (
+  <div style={{fontSize:13.5,fontWeight:700,color:color||C.dark,marginBottom:8,marginTop:mt||0,letterSpacing:0.1}}>{children}{hint && <span style={{fontWeight:400,color:C.textMuted,fontSize:12,marginLeft:8}}>{hint}</span>}</div>
+);
+// Switch: der Schalter der Toggle-Komponente als reines Anzeige-Element
+// (Hauptschalter aufklappbarer Sektionen).
+const Switch = ({on}) => (
+  <div style={{width:40,minWidth:40,height:22,borderRadius:11,background:on?C.ruby:"#d0d0d0",position:"relative",transition:"background 0.2s",flexShrink:0,boxShadow:"inset 0 1px 3px rgba(0,0,0,0.1)",marginTop:1}}>
+    <div style={{width:16,height:16,borderRadius:8,background:"#fff",position:"absolute",top:3,left:on?21:3,transition:"left 0.2s",boxShadow:"0 1px 4px rgba(0,0,0,0.18)"}}/>
+  </div>
+);
 const MC = ({value,label,desc,highlight,accent}) => {
   const v = String(value);
   const isLong = v.length > 4;
@@ -295,5 +312,5 @@ const ProgressTracker = ({currentStep,error,steps,enabled,completedSteps,stepPro
 const listify = v => Array.isArray(v) ? v : String(v==null?"":v).split(/[,;\n]+/).map(x=>x.trim()).filter(Boolean);
 const listText = v => Array.isArray(v) ? v.join(", ") : (v==null ? "" : String(v));
 
-const DEFAULT_CFG = {studyType:"rct",expName:"rubin",seed:42,tuningSeed:18,models:["NonParamDML","DRLearner","SLearner","TLearner","XLearner","ParamDML","CausalForestDML","CausalForest"],baseLearner:"catboost",ensembleEnabled:true,tuningEnabled:false,tuningTrials:50,tuningSingleFold:false,tuningModels:[],fmtEnabled:false,fmtModels:[],fmtSingleFold:false,fmtTrials:50,fmtMaxRows:0,fmtOverfitPenalty:0.0,fmtOverfitTolerance:0.1,fmtOverfitMaxGap:1.0,fmtScorer:"auto",cfTune:false,cfTrials:50,cfSingleFold:false,cfScorer:"auto",cfTuneModels:[],cfOverfitPenalty:0.0,cfOverfitTolerance:0.1,cfOverfitMaxGap:1.0,bundleEnabled:false,bundleDir:"runs/bundles",bundleMlflow:true,surrEnabled:false,surrMinLeaf:50,surrLeaves:31,surrDepth:0,fsEnabled:false,fsMethods:["catboost_importance"],fsCorrThresh:0.9,fsMaxFeatures:77,fsAlwaysKeep:[],qiniNoiseBand:true,qiniNoisePerms:200,benchSegCols:[],benchMinEffect:0,downsample:false,dfFrac:0.1,reduceMem:true,validateOn:"cross",cvSplits:5,treatmentType:"binary",refGroup:0,selMetric:"qini",higherBetter:true,manualChamp:null,hasNaN:false,nanCols:[],explEnabled:false,explSampleSize:10000,explTopN:20,shapModels:[],shapBins:10,histScoreName:"historical_score",histScoreCol:"S",histScoreHigher:true,outputDir:"",blFixed:{},fmtFixed:{},cfFixed:{},tuningTimeout:0,tuningMaxRows:0,fmtTimeout:0,maxPredRows:0,parallelLevel:3,workDir:null,mcIters:null,mcAgg:"mean",dmlCrossfitFolds:5,overfitPenalty:0.0,overfitTolerance:0.2,overfitMaxGap:1.0};
+const DEFAULT_CFG = {studyType:"rct",expName:"rubin",seed:42,tuningSeed:18,models:["NonParamDML","DRLearner","SLearner","TLearner","XLearner","ParamDML","CausalForestDML","CausalForest"],baseLearner:"catboost",ensembleEnabled:true,tuningEnabled:false,tuningTrials:50,tuningSingleFold:false,tuningModels:[],fmtEnabled:false,fmtModels:[],fmtSingleFold:false,fmtTrials:50,fmtMaxRows:0,fmtOverfitPenalty:0.0,fmtOverfitTolerance:0.1,fmtOverfitMaxGap:1.0,fmtScorer:"auto",cfTune:false,cfTrials:50,cfSingleFold:false,cfScorer:"auto",cfTuneModels:[],cfOverfitPenalty:0.0,cfOverfitTolerance:0.1,cfOverfitMaxGap:1.0,bundleEnabled:false,bundleDir:"runs/bundles",bundleMlflow:true,surrEnabled:false,surrMinLeaf:50,surrLeaves:31,surrDepth:0,fsEnabled:false,fsMethods:["catboost_importance"],fsCorrThresh:0.9,fsMaxFeatures:77,fsAlwaysKeep:[],qiniNoiseBand:true,qiniNoisePerms:200,benchSegCols:[],benchMinEffect:0,downsample:false,dfFrac:0.1,reduceMem:true,validateOn:"cross",cvSplits:5,treatmentType:"binary",refGroup:0,selMetric:"qini",higherBetter:true,manualChamp:null,hasNaN:false,nanCols:[],explEnabled:false,explSampleSize:1000,explTopN:20,shapModels:[],shapBins:10,histScoreName:"historical_score",histScoreCol:"S",histScoreHigher:true,outputDir:"",blFixed:{},fmtFixed:{},cfFixed:{},tuningTimeout:0,tuningMaxRows:0,fmtTimeout:0,maxPredRows:0,parallelLevel:3,workDir:null,mcIters:null,mcAgg:"mean",dmlCrossfitFolds:5,overfitPenalty:0.0,overfitTolerance:0.2,overfitMaxGap:1.0};
 

@@ -880,7 +880,7 @@ Das erleichtert den Übergang von „Analyse mit vielen Kandidaten“ zu „stab
 ```yaml
 shap_values:
   calculate_shap_values: true
-  n_shap_values: 10000
+  n_shap_values: 1000
   top_n_features: 20
   num_bins: 10
 ```
@@ -888,7 +888,7 @@ shap_values:
 Diese Einstellungen steuern die SHAP-Analyse in der Analyse-Pipeline. Bei `calculate_shap_values: true` wird nach dem Bundle-Export automatisch ein SHAP-Schritt ausgeführt (zweistufiger Fallback: EconML SHAP-Plots → generische SHAP). Alle Artefakte werden als MLflow-Artefakte im selben Run geloggt.
 
 - `calculate_shap_values`: Schaltet den Explainability-Schritt in der Analyse-Pipeline an/aus.
-- `n_shap_values`: maximale Stichprobe für SHAP (Performance; Default 10000)
+- `n_shap_values`: maximale Stichprobe für SHAP (Performance; Default 1000)
 - `top_n_features`: wie viele Features im Report/Plot ausgegeben werden
 - `num_bins`: Standard‑Segmentierung (z. B. 10 = Dezile) für Dependency-Plots
 - `bin_strategy`: Binning der numerischen CATE-Profil-/Dependence-Plots. `quantile` (Default) bildet gleich besetzte Segmente — robust bei schiefen Verteilungen (Beiträge, Bestandsdauern); `width` stellt das alte Equal-Width-Verhalten bereit, bei dem Ausreißer fast leere Rand-Bins mit Rausch-Mittelwerten erzeugen können. Jeder Balken zeigt seine Besetzung (n=…); fehlende Werte erhalten einen eigenen „fehlend"-Balken statt still zu verschwinden.

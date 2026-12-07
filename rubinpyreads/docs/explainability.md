@@ -29,7 +29,7 @@ In der `config.yml`:
 ```yaml
 shap_values:
   calculate_shap_values: true
-  n_shap_values: 10000       # Max. Stichprobe
+  n_shap_values: 1000        # Max. Stichprobe
   top_n_features: 20         # Anzahl Features in Plots
   num_bins: 10               # Binning für PDP-Plots
 

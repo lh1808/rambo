@@ -99,10 +99,10 @@ const PData = ({cfg,set,setCfg,activeBase,setActiveBase,activeAddons,setActiveAd
   return (
     <>
       {view==="files"&&<Sec title="Evaluationsmodus" accent="#D4A853">
-        <Info>{cfg.dpRunName
+        <Lead>{cfg.dpRunName
           ? "Evaluationsmodus wurde durch DataPrep festgelegt und kann hier nicht geändert werden."
           : "Bestimmt, wie die Modelle nach dem Training evaluiert werden. Bei vorheriger DataPrep wird der Modus automatisch übernommen."
-        }</Info>
+        }</Lead>
         {(()=>{
           const locked = !!cfg.dpRunName;
           const currentMode = cfg.eval_mask_file && cfg.validateOn!=="external" ? "tmes" : cfg.validateOn==="external" ? "external" : "cross";
@@ -122,10 +122,10 @@ const PData = ({cfg,set,setCfg,activeBase,setActiveBase,activeAddons,setActiveAd
                     if(dis) return;
                     if(o.k==="cross") set({...cfg, validateOn:"cross", eval_mask_file:""});
                     else if(o.k==="external") set({...cfg, validateOn:"external", eval_mask_file:""});
-                  }} style={{display:"flex",flexDirection:"column",padding:"14px 16px",borderRadius:10,border:active?"1.5px solid #D4A853":"1.5px solid "+C.border,background:active?"#fffbeb":"#fff",cursor:dis?"not-allowed":"pointer",opacity:(!active&&dis)?0.4:1,transition:"all 0.15s"}}>
+                  }} style={{display:"flex",flexDirection:"column",padding:"14px 16px",borderRadius:10,border:active?"2px solid "+C.ruby:"1.5px solid "+C.border,background:active?C.rose:"#fff",cursor:dis?"not-allowed":"pointer",opacity:(!active&&dis)?0.4:1,transition:"all 0.15s"}}>
                     <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:6}}>
-                      <input type="radio" name="eval_mode_files" checked={active} readOnly style={{accentColor:"#D4A853",pointerEvents:"none"}}/>
-                      <span style={{fontSize:13,fontWeight:600,color:active?"#7a5a00":C.dark}}>{o.label}</span>
+                      <input type="radio" name="eval_mode_files" checked={active} readOnly style={{accentColor:C.ruby,pointerEvents:"none"}}/>
+                      <span style={{fontSize:13,fontWeight:600,color:active?C.dark:C.text}}>{o.label}</span>
                       {active && locked && <span style={{fontSize:9,fontWeight:600,color:"#7a5a00",background:"rgba(212,168,83,0.15)",padding:"1px 6px",borderRadius:6}}>DataPrep</span>}
                     </div>
                     <div style={{fontSize:11,color:C.textMuted,lineHeight:1.4}}>{o.desc}</div>
@@ -133,7 +133,7 @@ const PData = ({cfg,set,setCfg,activeBase,setActiveBase,activeAddons,setActiveAd
                 );
               })}
             </div>
-            {currentMode==="tmes" && <div style={{fontSize:11,color:"#7a5a00",background:"#fffbeb",padding:"6px 12px",borderRadius:8,marginTop:8,lineHeight:1.4,border:"1px solid #fbbf24"}}><strong>TMES aktiv</strong> (aus DataPrep): Eval-Maske <span style={{fontFamily:MONO,fontSize:10}}>{(Array.isArray(cfg.eval_mask_file)?cfg.eval_mask_file[0]:cfg.eval_mask_file||"").split("/").pop()}</span></div>}
+            {currentMode==="tmes" && <Info type="warn"><strong>TMES aktiv</strong> (aus DataPrep): Eval-Maske <span style={{fontFamily:MONO,fontSize:10}}>{(Array.isArray(cfg.eval_mask_file)?cfg.eval_mask_file[0]:cfg.eval_mask_file||"").split("/").pop()}</span></Info>}
             {!cfg.eval_mask_file && !cfg.dpRunName && <div style={{fontSize:10.5,color:"#6b7280",marginTop:6}}>TMES erfordert DataPrep (Eval-Maske wird dort erzeugt).</div>}
           </>);
         })()}
@@ -143,7 +143,7 @@ const PData = ({cfg,set,setCfg,activeBase,setActiveBase,activeAddons,setActiveAd
         <Tabs tabs={["Dateipfade","Datei-Upload"]} active={tab} onSelect={setTab}/>
 
         <Sec title="Trainingsdaten">
-          <Info>Die aufbereiteten Dateien für die Analyse-Pipeline. X (Features), T (Treatment), Y (Outcome) sind Pflicht. S (historischer Score) ist optional für Benchmark-Vergleiche.</Info>
+          <Lead>Die aufbereiteten Dateien für die Analyse-Pipeline. X (Features), T (Treatment), Y (Outcome) sind Pflicht. S (historischer Score) ist optional für Benchmark-Vergleiche.</Lead>
           {tab==="Dateipfade" ? (
             <Row><Col>
               <Inp label="X-Datei (Features)" placeholder="runs/data/X.parquet" value={cfg.x_file} onChange={v=>set({...cfg,x_file:v})}/>
@@ -184,7 +184,7 @@ const PData = ({cfg,set,setCfg,activeBase,setActiveBase,activeAddons,setActiveAd
         </Sec>
 
         {cfg.validateOn==="external" && <Sec title="Externe Evaluation" accent="#6366f1">
-          <Info>Separater Holdout-Datensatz. Der Preprocessor wird leakage-frei nur auf den Trainingsdaten gefittet.</Info>
+          <Lead>Separater Holdout-Datensatz. Der Preprocessor wird leakage-frei nur auf den Trainingsdaten gefittet.</Lead>
           {(cfg.eval_x_file && cfg.eval_t_file && cfg.eval_y_file)
             ? <div style={{fontSize:11,color:"#059669",background:"#f0fdf4",padding:"6px 12px",borderRadius:8,marginBottom:10,border:"1px solid #a7f3d0"}}><strong>Bereit</strong> — alle Pflichtdateien gesetzt.</div>
             : <div style={{fontSize:11,color:"#92400e",background:"#fef3c7",padding:"6px 12px",borderRadius:8,marginBottom:10,border:"1px solid #fbbf24"}}><strong>Dateien fehlen</strong> — mindestens X, T und Y benötigt.</div>
@@ -210,10 +210,10 @@ const PData = ({cfg,set,setCfg,activeBase,setActiveBase,activeAddons,setActiveAd
                 return (
                   <div key={f.key}
                     onClick={()=>{const inp=document.createElement("input");inp.type="file";inp.accept=".csv,.parquet,.sas7bdat";inp.onchange=e=>uploadEval(e.target.files?.[0]);inp.click()}}
-                    style={{border:"1.5px solid "+(cfg[f.key]?"#86efac":"#c4b5fd"),borderRadius:10,padding:"20px 16px",textAlign:"center",background:cfg[f.key]?"#f0fdf4":"#f5f3ff",cursor:"pointer",transition:"all 0.15s"}}
-                    onMouseEnter={e=>{e.currentTarget.style.borderColor="#6366f1";e.currentTarget.style.background="#ede9fe"}}
-                    onMouseLeave={e=>{e.currentTarget.style.borderColor=cfg[f.key]?"#86efac":"#c4b5fd";e.currentTarget.style.background=cfg[f.key]?"#f0fdf4":"#f5f3ff"}}>
-                    <div style={{fontWeight:600,color:cfg[f.key]?"#059669":"#6366f1",fontSize:12.5}}>{cfg[f.key] ? "✓ "+cfg[f.key].split("/").pop() : f.label}</div>
+                    style={{border:"1.5px solid "+(cfg[f.key]?"#86efac":"#d4b5b8"),borderRadius:10,padding:"20px 16px",textAlign:"center",background:cfg[f.key]?"#f0fdf4":"#faf8f8",cursor:"pointer",transition:"all 0.15s"}}
+                    onMouseEnter={e=>{e.currentTarget.style.borderColor="#D4A853";e.currentTarget.style.background="#fffbeb"}}
+                    onMouseLeave={e=>{e.currentTarget.style.borderColor=cfg[f.key]?"#86efac":"#d4b5b8";e.currentTarget.style.background=cfg[f.key]?"#f0fdf4":"#faf8f8"}}>
+                    <div style={{fontWeight:600,color:cfg[f.key]?"#059669":"#6B0D15",fontSize:12.5}}>{cfg[f.key] ? "✓ "+cfg[f.key].split("/").pop() : f.label}</div>
                     <div style={{fontSize:10.5,color:"#999",marginTop:3}}>{cfg[f.key] ? "Klicken zum Ersetzen" : "Klicken zum Hochladen"}</div>
                   </div>
                 );
@@ -223,7 +223,7 @@ const PData = ({cfg,set,setCfg,activeBase,setActiveBase,activeAddons,setActiveAd
         </Sec>}
 
         {cfg.s_file && <Sec title="Benchmark (optional)">
-          <Info>Modelle werden gegen den historischen Score aus <code style={{background:"#f5f0f0",padding:"1px 5px",borderRadius:3,fontSize:11}}>{cfg.s_file.split("/").pop()}</code> verglichen. Läuft automatisch bei gesetzter S-Datei.</Info>
+          <Lead>Modelle werden gegen den historischen Score aus <code style={{background:"#f5f0f0",padding:"1px 5px",borderRadius:3,fontSize:11}}>{cfg.s_file.split("/").pop()}</code> verglichen. Läuft automatisch bei gesetzter S-Datei.</Lead>
           <Row>
             <Col><Inp label="Score-Name" value={cfg.histScoreName||"historical_score"} onChange={v=>set({...cfg,histScoreName:v})} help="Bezeichnung im Report"/></Col>
             <Col><Inp label="Score-Spalte" value={cfg.histScoreCol||"S"} onChange={v=>set({...cfg,histScoreCol:v})} help="Spaltenname in der S-Datei"/></Col>
@@ -278,7 +278,7 @@ const PData = ({cfg,set,setCfg,activeBase,setActiveBase,activeAddons,setActiveAd
       </Sec>}
 
       {view==="template"&&<Sec title="Treatment-Typ">
-        <Info>Grundlegende Entscheidung: Binary Treatment (T in {"{0,1}"}) oder Multi-Treatment (T in {"{0,1,...,K-1}"}). Bestimmt, welche Modelle und Metriken verfügbar sind.</Info>
+        <Lead>Grundlegende Entscheidung: Binary Treatment (T in {"{0,1}"}) oder Multi-Treatment (T in {"{0,1,...,K-1}"}). Bestimmt, welche Modelle und Metriken verfügbar sind.</Lead>
         <div style={{display:"flex",gap:10,marginTop:10}}>
           {[{k:"binary",l:"Binary Treatment",d:"T in {0,1} – 8 Modelle + Ensemble verfügbar"},{k:"multi",l:"Multi-Treatment",d:"T in {0,...,K-1} – 3 Modelle: ParamDML, DRLearner, CausalForestDML"}].map(o => {
             const active = tt === o.k;
@@ -301,7 +301,7 @@ const PData = ({cfg,set,setCfg,activeBase,setActiveBase,activeAddons,setActiveAd
       </Sec>}
 
       {view==="template"&&<Sec title="Studientyp">
-        <Info>Grundlegende Entscheidung: randomisiertes Experiment (RCT) oder Beobachtungsdaten? Bestimmt, welche Modelle gegen Confounding abgesichert sind.</Info>
+        <Lead>Grundlegende Entscheidung: randomisiertes Experiment (RCT) oder Beobachtungsdaten? Bestimmt, welche Modelle gegen Confounding abgesichert sind.</Lead>
         <div style={{display:"flex",gap:10,marginTop:10}}>
           {[{k:"rct",l:"RCT (randomisiert)",d:"Treatment zufällig zugewiesen – alle Modelle valide"},{k:"observational",l:"Beobachtungsdaten",d:"Confounding möglich – nur DR/DML-Modelle empfohlen"}].map(o => {
             const active = (cfg.studyType||"rct") === o.k;
@@ -328,7 +328,7 @@ const PData = ({cfg,set,setCfg,activeBase,setActiveBase,activeAddons,setActiveAd
       {view==="template"&&<PModelsOnly cfg={cfg} set={set}/>}
 
       {view==="template"&&<Sec title="Pipeline-Optionen">
-        <Info>Optionale Funktionen, die die Analyse erweitern. Mehrfachauswahl möglich — jede Option ist unabhängig aktivierbar.</Info>
+        <Lead>Optionale Funktionen, die die Analyse erweitern. Mehrfachauswahl möglich — jede Option ist unabhängig aktivierbar.</Lead>
         {(() => {
           const R1_tuning = () => {
             const c="#9B111E",bg="#fef9f9",bd="#e8b4b8",abg="#fce8ea";
@@ -364,14 +364,14 @@ const PData = ({cfg,set,setCfg,activeBase,setActiveBase,activeAddons,setActiveAd
             return (
               <div style={{background:bg,borderRadius:12,padding:"14px 16px",border:`1.5px solid ${someOn?c:bd}`}}>
                 <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:12}}>
-                  <div style={{fontSize:11,fontWeight:700,textTransform:"uppercase",letterSpacing:".5px",color:c}}>Tuning</div>
+                  <div style={{fontSize:13.5,fontWeight:700,letterSpacing:0.1,color:c}}>Tuning</div>
                   <button onClick={toggleAllStd} style={{fontSize:10,color:c,background:"transparent",border:`1px solid ${c}`,borderRadius:6,padding:"2px 8px",cursor:"pointer",fontWeight:600,opacity:0.8}}>{allStd?"Alle ab":"Alle an"}</button>
                 </div>
                 {subgroups.map(sg => {
                   const items = ADDON_PRESETS.filter(p=>p.group===sg.group);
                   return (
                     <div key={sg.group} style={{marginBottom:10}}>
-                      <div style={{fontSize:10.5,fontWeight:600,color:"#666",marginBottom:5,letterSpacing:0.3}}>{sg.label}</div>
+                      <div style={{fontSize:12,fontWeight:600,color:C.text,marginBottom:5,letterSpacing:0.1}}>{sg.label}</div>
                       <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:8}}>
                         {items.map(p => {
                           const on = activeAddons.has(p.key);
@@ -436,7 +436,7 @@ const PData = ({cfg,set,setCfg,activeBase,setActiveBase,activeAddons,setActiveAd
             return (
               <div key={group} style={{background:bg,borderRadius:12,padding:"14px 16px",border:`1.5px solid ${someOn?c:bd}`}}>
                 <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:10}}>
-                  <div style={{fontSize:11,fontWeight:700,textTransform:"uppercase",letterSpacing:".5px",color:c}}>{label}</div>
+                  <div style={{fontSize:13.5,fontWeight:700,letterSpacing:0.1,color:c}}>{label}</div>
                   {items.length>1 && <button onClick={toggleAll} style={{fontSize:10,color:c,background:"transparent",border:`1px solid ${c}`,borderRadius:6,padding:"2px 8px",cursor:"pointer",fontWeight:600,opacity:0.8}}>{allOn?"Alle ab":"Alle an"}</button>}
                 </div>
                 <div style={{display:"grid",gridTemplateColumns:items.length===1?"1fr":"1fr 1fr",gap:8}}>

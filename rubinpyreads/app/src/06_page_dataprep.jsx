@@ -205,6 +205,12 @@ const PDataPrep = ({dp,setDp,cfg,setCfg,setPg,onDpDone}) => {
               hasNaN:nanAfterPrep, nanCols:nanAfterPrep?postNanCols:[],
               ...(hasEval ? {eval_x_file:outPath+"/X_eval.parquet", eval_t_file:outPath+"/T_eval.parquet", eval_y_file:outPath+"/Y_eval.parquet", ...((dp.scoreName||"").trim() ? {eval_s_file:outPath+"/S_eval.parquet"} : {}), validateOn:"external"} : {}),
               eval_mask_file: hasTmes ? outPath+"/eval_mask.npy" : "",
+              // Gruppen-Folds: groups.parquet explizit in die Analyse-Config
+              // eintragen (die Auto-Erkennung neben x_file findet sie zwar
+              // auch, aber config_ui.yml soll selbsterklärend sein). Ohne
+              // aktive Gruppen leeren - sonst bliebe ein stale Pfad aus einem
+              // früheren Gruppen-Lauf in der Config kleben.
+              groups_file: ((dp.groupCol||"").trim() && !dp.dedup) ? outPath+"/groups.parquet" : "",
               dpEvalMode: _evalMode,
               ...mlflowUpdate,
             }));
@@ -280,7 +286,7 @@ const PDataPrep = ({dp,setDp,cfg,setCfg,setPg,onDpDone}) => {
 
       {/* ── Evaluationsmodus ── */}
       <Sec title="Evaluationsmodus" accent="#D4A853">
-        <Info>Bestimmt, wie die Modelle nach dem Training evaluiert werden. Diese Auswahl wird an die Analyse-Pipeline übertragen.</Info>
+        <Lead>Bestimmt, wie die Modelle nach dem Training evaluiert werden. Diese Auswahl wird an die Analyse-Pipeline übertragen.</Lead>
         <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:10,marginTop:4}}>
           {[
             {k:"cross",label:"Cross-Validation",desc:"K-Fold auf den Trainingsdaten. Alle Daten werden effizient genutzt. Standard für explorative Analysen."},
@@ -295,10 +301,10 @@ const PDataPrep = ({dp,setDp,cfg,setCfg,setPg,onDpDone}) => {
                 // ungültig — sonst analysiert der nächste Lauf still weiter im
                 // TMES-Regime ("gleiche Files, anderer Uplift").
                 if(o.k!=="tmes") setCfg(prev=>({...prev, eval_mask_file:""}));
-              }} style={{display:"flex",flexDirection:"column",padding:"14px 16px",borderRadius:10,border:active?"1.5px solid #D4A853":"1.5px solid "+C.border,background:active?"#fffbeb":"#fff",cursor:"pointer",transition:"all 0.15s"}}>
+              }} style={{display:"flex",flexDirection:"column",padding:"14px 16px",borderRadius:10,border:active?"2px solid "+C.ruby:"1.5px solid "+C.border,background:active?C.rose:"#fff",cursor:"pointer",transition:"all 0.15s"}}>
                 <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:6}}>
-                  <input type="radio" name="dp_evalMode" checked={active} readOnly style={{accentColor:"#D4A853",pointerEvents:"none"}}/>
-                  <span style={{fontSize:13,fontWeight:600,color:active?"#7a5a00":C.dark}}>{o.label}</span>
+                  <input type="radio" name="dp_evalMode" checked={active} readOnly style={{accentColor:C.ruby,pointerEvents:"none"}}/>
+                  <span style={{fontSize:13,fontWeight:600,color:active?C.dark:C.text}}>{o.label}</span>
                 </div>
                 <div style={{fontSize:11,color:C.textMuted,lineHeight:1.4}}>{o.desc}</div>
               </label>
@@ -310,7 +316,7 @@ const PDataPrep = ({dp,setDp,cfg,setCfg,setPg,onDpDone}) => {
       <Tabs tabs={["Dateipfade","Datei-Upload"]} active={dpTab} onSelect={setDpTab}/>
 
       <Sec title="Rohdaten laden" accent="#D4A853">
-        <Info>Eine oder mehrere Rohdateien laden (CSV, Parquet, SAS7BDAT).</Info>
+        <Lead>Eine oder mehrere Rohdateien laden (CSV, Parquet, SAS7BDAT).</Lead>
         <div style={{fontSize:12.5,fontWeight:600,color:"#24292f",marginBottom:8}}>Dateien</div>
         {dpTab==="Dateipfade" ? (<>
           {files.map((f,i) => (
@@ -350,7 +356,7 @@ const PDataPrep = ({dp,setDp,cfg,setCfg,setPg,onDpDone}) => {
 
         {files.filter(f=>f.trim()).length > 1 && (<>
           <Divider/>
-          <div style={{fontSize:13,fontWeight:600,color:C.dark,marginBottom:8}}>Mehrdatei-Logik</div>
+          <SubHead>Mehrdatei-Logik</SubHead>
           <div style={{display:"flex",gap:10}}>
             {[
               {k:"merge",l:"Merge",d:"Alle Dateien vertikal zusammenführen (pd.concat). Fehlende Spalten → NaN. Typisch: mehrere Exporte desselben Schemas."},
@@ -375,8 +381,8 @@ const PDataPrep = ({dp,setDp,cfg,setCfg,setPg,onDpDone}) => {
           )}
           <Divider/>
           {(dp.evalMode||"cross")==="tmes" && (<>
-          <div style={{fontSize:13,fontWeight:600,color:C.dark,marginBottom:8}}>Train Many, Evaluate Some</div>
-          <Info>Wähle eine oder mehrere Dateien, auf denen die Evaluation (Uplift-Metriken, DRTester-Plots, Policy Values) durchgeführt wird. Alle Dateien werden für Training und Cross-Prediction genutzt — die Auswahl filtert nur die Evaluation.</Info>
+          <SubHead>Train Many, Evaluate Some</SubHead>
+          <Lead>Wähle eine oder mehrere Dateien, auf denen die Evaluation (Uplift-Metriken, DRTester-Plots, Policy Values) durchgeführt wird. Alle Dateien werden für Training und Cross-Prediction genutzt — die Auswahl filtert nur die Evaluation.</Lead>
           {files.filter(f=>f.trim()).length > 1 ? (
             <div style={{display:"flex",flexDirection:"column",gap:6,marginTop:8}}>
               {files.map((f,i) => {
@@ -384,7 +390,7 @@ const PDataPrep = ({dp,setDp,cfg,setCfg,setPg,onDpDone}) => {
                 const evalIdxs = dp.evalFileIdxs || (dp.evalFileIdx != null ? [dp.evalFileIdx] : []);
                 const checked = evalIdxs.includes(i);
                 return (
-                  <label key={i} style={{display:"flex",alignItems:"center",gap:8,padding:"8px 12px",borderRadius:8,border:checked?"1.5px solid "+C.ruby:"1.5px solid "+C.border,background:checked?"rgba(155,17,30,0.03)":"#fff",cursor:"pointer",transition:"all 0.15s"}}>
+                  <label key={i} style={{display:"flex",alignItems:"center",gap:8,padding:"8px 12px",borderRadius:8,border:checked?"2px solid "+C.ruby:"1.5px solid "+C.border,background:checked?"rgba(155,17,30,0.03)":"#fff",cursor:"pointer",transition:"all 0.15s"}}>
                     <input type="checkbox" checked={checked} style={{accentColor:C.ruby}} onChange={e=>{
                       const cur = [...(dp.evalFileIdxs || (dp.evalFileIdx != null ? [dp.evalFileIdx] : []))];
                       if(e.target.checked){cur.push(i)}else{const j=cur.indexOf(i);if(j>=0)cur.splice(j,1)}
@@ -405,7 +411,7 @@ const PDataPrep = ({dp,setDp,cfg,setCfg,setPg,onDpDone}) => {
       </Sec>
 
       {(dp.evalMode||"cross")==="external" && <Sec title="Externer Evaluationsdatensatz" accent="#6366f1">
-        <Info>Separater Datensatz für externe Validierung. Der Preprocessor wird <strong>nur auf den Trainingsdaten</strong> (oben) gefittet und dann auf die Eval-Daten angewendet – kein Data-Leakage.</Info>
+        <Lead>Separater Datensatz für externe Validierung. Der Preprocessor wird <strong>nur auf den Trainingsdaten</strong> (oben) gefittet und dann auf die Eval-Daten angewendet – kein Data-Leakage.</Lead>
         {(()=>{
           if(!(dp.evalFiles||[]).length) setDp(prev=>({...prev,evalFiles:[""]}));
           return null;
@@ -433,10 +439,10 @@ const PDataPrep = ({dp,setDp,cfg,setCfg,setPg,onDpDone}) => {
                       else alert("Upload fehlgeschlagen: "+(d.message||""))
                     }catch(err){alert("Upload fehlgeschlagen: "+(err.message||""))}
                   };inp.click()}}
-                  style={{border:"1.5px solid "+(f.trim()?"#86efac":"#c4b5fd"),borderRadius:10,padding:"20px 16px",textAlign:"center",background:f.trim()?"#f0fdf4":"#f5f3ff",cursor:"pointer",transition:"all 0.15s"}}
-                  onMouseEnter={e=>{e.currentTarget.style.borderColor="#6366f1";e.currentTarget.style.background="#ede9fe"}}
-                  onMouseLeave={e=>{e.currentTarget.style.borderColor=f.trim()?"#86efac":"#c4b5fd";e.currentTarget.style.background=f.trim()?"#f0fdf4":"#f5f3ff"}}>
-                  <div style={{fontWeight:600,color:f.trim()?"#059669":"#6366f1",fontSize:12.5}}>{f.trim() ? "✓ "+f.split("/").pop() : `Eval-Datei ${i+1} hochladen`}</div>
+                  style={{border:"1.5px solid "+(f.trim()?"#86efac":"#d4b5b8"),borderRadius:10,padding:"20px 16px",textAlign:"center",background:f.trim()?"#f0fdf4":"#faf8f8",cursor:"pointer",transition:"all 0.15s"}}
+                  onMouseEnter={e=>{e.currentTarget.style.borderColor="#D4A853";e.currentTarget.style.background="#fffbeb"}}
+                  onMouseLeave={e=>{e.currentTarget.style.borderColor=f.trim()?"#86efac":"#d4b5b8";e.currentTarget.style.background=f.trim()?"#f0fdf4":"#faf8f8"}}>
+                  <div style={{fontWeight:600,color:f.trim()?"#059669":"#6B0D15",fontSize:12.5}}>{f.trim() ? "✓ "+f.split("/").pop() : `Eval-Datei ${i+1} hochladen`}</div>
                   <div style={{fontSize:10.5,color:"#999",marginTop:3}}>{f.trim() ? "Klicken zum Ersetzen" : "Klicken zum Hochladen"}</div>
                 </div>
               ))}
@@ -446,14 +452,15 @@ const PDataPrep = ({dp,setDp,cfg,setCfg,setPg,onDpDone}) => {
       </Sec>}
 
       <Sec title="Pflicht-Spalten zuweisen">
-        <Info>Definiere, welche Spalte Treatment (T), Outcome (Y) und optional den historischen Score (S) enthält. Diese Spalten werden nicht als Features genutzt.</Info>
+        <Lead>Definiere, welche Spalte Treatment (T), Outcome (Y) und optional den historischen Score (S) enthält. Diese Spalten werden nicht als Features genutzt.</Lead>
 
-        <div style={{marginTop:0}}>
-          <div style={{fontSize:12,fontWeight:600,color:"#24292f",marginBottom:6}}>Target-Spalte (Y)</div>
-          <div style={{display:"grid",gridTemplateColumns:(dp.targets||[""]).length>1?"1fr 1fr":"1fr",gap:6}}>
+        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:"0 16px",alignItems:"start"}}>
+        <div style={{marginBottom:16}}>
+          <div style={{fontSize:12,fontWeight:600,color:C.text,marginBottom:5,letterSpacing:0.1}}>Target-Spalte (Y)</div>
+          <div style={{display:"grid",gridTemplateColumns:"1fr",gap:6}}>
             {(dp.targets||[""]).map((t,i) => (
               <div key={i} style={{display:"flex",gap:6,alignItems:"center"}}>
-                <input type="text" value={t} onChange={e=>{const nt=[...(dp.targets||[""])];nt[i]=e.target.value;setDp(prev=>({...prev,targets:nt}))}} placeholder="z.B. Y, OUTCOME, ..." style={{flex:1,height:34,padding:"0 10px",border:"1.5px solid "+C.border,borderRadius:6,fontSize:13,background:"#fff",outline:"none",boxSizing:"border-box"}}/>
+                <input type="text" value={t} onChange={e=>{const nt=[...(dp.targets||[""])];nt[i]=e.target.value;setDp(prev=>({...prev,targets:nt}))}} placeholder="z.B. Y, OUTCOME, ..." style={{flex:1,minWidth:0,height:H,padding:"0 12px",border:"1.5px solid "+C.border,borderRadius:R,fontSize:13.5,background:"#fff",outline:"none",boxSizing:"border-box"}}/>
                 {(dp.targets||[""]).length > 1 && <button onClick={()=>{const nt=(dp.targets||[""]).filter((_,j)=>j!==i);setDp(prev=>({...prev,targets:nt}))}} style={{border:"none",background:"none",cursor:"pointer",color:"#999",fontSize:14,padding:2}}>✕</button>}
               </div>
             ))}
@@ -464,12 +471,13 @@ const PDataPrep = ({dp,setDp,cfg,setCfg,setPg,onDpDone}) => {
           </div>
         </div>
 
-        <div style={{marginTop:14}}>
+        <div>
           <Inp label="Treatment-Spalte (T)" value={dp.treatment||""} onChange={v=>setDp(prev=>({...prev,treatment:v}))} help="Name der Spalte mit dem Treatment-Indikator" placeholder="z.B. T, TREATMENT, ..."/>
         </div>
 
-        <div style={{marginTop:14}}>
+        <div>
           <Inp label="Score-Spalte (S, optional)" value={dp.scoreName!=null?dp.scoreName:""} onChange={v=>setDp(prev=>({...prev,scoreName:v}))} placeholder="z.B. S, BEA_SCORE, ..." help="Historischer Score für Benchmark-Vergleich. Achtung bei Rang-Scores (1 = beste Klasse): in der Analyse higher_is_better auf false stellen."/>
+        </div>
         </div>
 
         {/* Validierung: Existieren die zugewiesenen Spalten in den erkannten Daten? */}
@@ -513,10 +521,10 @@ const PDataPrep = ({dp,setDp,cfg,setCfg,setPg,onDpDone}) => {
 
         {(dp.treatValues||[]).length > 0 && (<>
           <Divider/>
-          <div style={{fontSize:13,fontWeight:600,color:C.dark,marginBottom:8}}>Treatment-Ausprägungen zuordnen</div>
-          <Info>Jede Ausprägung in der Treatment-Spalte muss einem numerischen Wert zugeordnet werden: <strong>0 = Control</strong>, <strong>1, 2, ... = Treatment-Arme</strong>. Bei Binary Treatment nur 0 und 1. Bei Multi-Treatment beliebig viele Arme.</Info>
+          <SubHead>Treatment-Ausprägungen zuordnen</SubHead>
+          <Lead>Jede Ausprägung in der Treatment-Spalte muss einem numerischen Wert zugeordnet werden: <strong>0 = Control</strong>, <strong>1, 2, ... = Treatment-Arme</strong>. Bei Binary Treatment nur 0 und 1. Bei Multi-Treatment beliebig viele Arme.</Lead>
           <div style={{border:"1px solid #ede6e7",borderRadius:8,overflow:"hidden",marginTop:8}}>
-            <div style={{display:"grid",gridTemplateColumns:"1fr 120px 1fr",fontSize:11.5,fontWeight:600,padding:"8px 14px",background:"#6B0D15",color:"#fff"}}>
+            <div style={{display:"grid",gridTemplateColumns:"1fr 140px 1fr",columnGap:18,fontSize:11.5,fontWeight:600,padding:"8px 14px",background:"#6B0D15",color:"#fff"}}>
               <span>Rohwert</span><span>Zuordnung</span><span>Bedeutung</span>
             </div>
             {(dp.treatValues||[]).map((val,i) => {
@@ -524,7 +532,7 @@ const PDataPrep = ({dp,setDp,cfg,setCfg,setPg,onDpDone}) => {
               const numVal = mapped != null ? Number(mapped) : i;
               const isControl = numVal === 0;
               return (
-                <div key={val} style={{display:"grid",gridTemplateColumns:"1fr 120px 1fr",padding:"9px 14px",borderBottom:"1px solid #f5f0f0",background:isControl?"#fffbeb":i%2===0?"#fff":"#fdfafa",alignItems:"center"}}>
+                <div key={val} style={{display:"grid",gridTemplateColumns:"1fr 140px 1fr",columnGap:18,padding:"9px 14px",borderBottom:"1px solid #f5f0f0",background:isControl?"#fffbeb":i%2===0?"#fff":"#fdfafa",alignItems:"center"}}>
                   <span style={{fontSize:13,fontFamily:MONO,fontWeight:500,color:"#333"}}>{val}</span>
                   <div>
                     <select value={numVal} onChange={e=>{
@@ -569,11 +577,11 @@ const PDataPrep = ({dp,setDp,cfg,setCfg,setPg,onDpDone}) => {
       </Sec>
 
       <Sec title="Feature Dictionary laden (optional)" accent="#6366f1">
-        <Info>Lade optional ein bestehendes Feature Dictionary (Excel mit NAME, ROLE, LEVEL). Nur <code style={{background:"#f8f0f0",padding:"1px 5px",borderRadius:3}}>ROLE=INPUT</code> wird als Feature übernommen, <code style={{background:"#f8f0f0",padding:"1px 5px",borderRadius:3}}>LEVEL=NOMINAL</code> als kategorisch. Du kannst diesen Schritt überspringen und direkt unten manuell arbeiten.</Info>
+        <Lead>Lade optional ein bestehendes Feature Dictionary (Excel mit NAME, ROLE, LEVEL). Nur <code style={{background:"#f8f0f0",padding:"1px 5px",borderRadius:3}}>ROLE=INPUT</code> wird als Feature übernommen, <code style={{background:"#f8f0f0",padding:"1px 5px",borderRadius:3}}>LEVEL=NOMINAL</code> als kategorisch. Du kannst diesen Schritt überspringen und direkt unten manuell arbeiten.</Lead>
         {dpTab==="Dateipfade" ? (
           <Inp label="Feature Dictionary Pfad" placeholder="runs/exports/feature_dictionary.xlsx" value={dp.featurePath} onChange={v=>{setDictInputs(null); setDp(prev=>({...prev,featurePath:v}));}}/>
         ) : (
-          <div style={{border:"1.5px solid "+(dp.featurePath?"#86efac":"#c4b5fd"),borderRadius:10,padding:"20px 16px",textAlign:"center",background:dp.featurePath?"#f0fdf4":"#f5f3ff",cursor:"pointer",transition:"all 0.15s"}}
+          <div style={{border:"1.5px solid "+(dp.featurePath?"#86efac":"#d4b5b8"),borderRadius:10,padding:"20px 16px",textAlign:"center",background:dp.featurePath?"#f0fdf4":"#faf8f8",cursor:"pointer",transition:"all 0.15s"}}
             onClick={()=>{const inp=document.createElement("input");inp.type="file";inp.accept=".xlsx,.xls,.csv";inp.onchange=async e=>{
               const file=e.target.files?.[0];if(!file)return;
               const fd=new FormData();fd.append("file",file);
@@ -582,9 +590,9 @@ const PDataPrep = ({dp,setDp,cfg,setCfg,setPg,onDpDone}) => {
                 else alert("Upload fehlgeschlagen: "+(d.message||""))
               }catch(err){alert("Upload fehlgeschlagen: "+(err.message||""))}
             };inp.click()}}
-            onMouseEnter={e=>{e.currentTarget.style.borderColor="#6366f1";e.currentTarget.style.background="#ede9fe"}}
-            onMouseLeave={e=>{e.currentTarget.style.borderColor=dp.featurePath?"#86efac":"#c4b5fd";e.currentTarget.style.background=dp.featurePath?"#f0fdf4":"#f5f3ff"}}>
-            <div style={{fontWeight:600,color:dp.featurePath?"#059669":"#6366f1",fontSize:12.5}}>{dp.featurePath ? "✓ "+dp.featurePath.split("/").pop() : "Dictionary hochladen (.xlsx / .csv)"}</div>
+            onMouseEnter={e=>{e.currentTarget.style.borderColor="#D4A853";e.currentTarget.style.background="#fffbeb"}}
+            onMouseLeave={e=>{e.currentTarget.style.borderColor=dp.featurePath?"#86efac":"#d4b5b8";e.currentTarget.style.background=dp.featurePath?"#f0fdf4":"#faf8f8"}}>
+            <div style={{fontWeight:600,color:dp.featurePath?"#059669":"#6B0D15",fontSize:12.5}}>{dp.featurePath ? "✓ "+dp.featurePath.split("/").pop() : "Dictionary hochladen (.xlsx / .csv)"}</div>
             <div style={{fontSize:10.5,color:"#999",marginTop:3}}>{dp.featurePath ? "Klicken zum Ersetzen" : "Klicken zum Hochladen"}</div>
           </div>
         )}
@@ -622,7 +630,7 @@ const PDataPrep = ({dp,setDp,cfg,setCfg,setPg,onDpDone}) => {
               </span>
             )}
         </div>
-        <div style={{fontSize:10.5,color:C.gray,marginTop:3}}>Liest ROLE=INPUT aus dem Dictionary und belegt die Feature-Auswahl unten vor — Spalten außerhalb des Dictionaries werden abgewählt.{!dp.featurePath && " Zuerst oben ein Dictionary angeben."}</div>
+        <div style={{fontSize:10.5,color:C.textMuted,marginTop:3,maxWidth:820,lineHeight:1.5}}>Liest ROLE=INPUT aus dem Dictionary und belegt die Feature-Auswahl unten vor — Spalten außerhalb des Dictionaries werden abgewählt.{!dp.featurePath && " Zuerst oben ein Dictionary angeben."}</div>
         <Divider/>
         <div>
           <label style={{fontSize:12,fontWeight:600,color:C.dark,display:"block",marginBottom:3}}>Use-Case-Ausschlüsse (optional)</label>
@@ -631,12 +639,12 @@ const PDataPrep = ({dp,setDp,cfg,setCfg,setPg,onDpDone}) => {
             value={dp.excludeFeaturesText||""} onChange={e=>setDp(prev=>({...prev,excludeFeaturesText:e.target.value}))}/>
           <div style={{display:"flex",alignItems:"center",gap:8,marginTop:4}}>
             <Btn small secondary disabled={!dp.featurePath} onClick={checkExcludes}>Ausschlüsse prüfen</Btn>
-            {excludeEntries.length>0 && !dictInputs && <span style={{fontSize:11.5,color:C.gray}}>{excludeEntries.length} Eintrag/Einträge — noch ungeprüft</span>}
+            {excludeEntries.length>0 && !dictInputs && <span style={{fontSize:11.5,color:C.textMuted}}>{excludeEntries.length} Eintrag/Einträge — noch ungeprüft</span>}
             {dictInputs&&dictInputs.error && <span style={{fontSize:11.5,color:"#b00020"}}>{dictInputs.error}</span>}
             {unknownExcludes&&unknownExcludes.length===0 && excludeEntries.length>0 && <span style={{fontSize:11.5,color:"#1a7f37"}}>✓ alle {excludeEntries.length} im Dictionary ({dictInputs.n} INPUTs)</span>}
             {unknownExcludes&&unknownExcludes.length>0 && <span style={{fontSize:11.5,color:"#856404"}}>⚠ nicht im Dictionary: {unknownExcludes.join(", ")}</span>}
           </div>
-          <div style={{fontSize:10.5,color:C.gray,marginTop:3}}>Prüft nur die Schreibweise gegen die INPUT-Liste des Dictionaries — ändert keine Auswahl. Die Liste wirkt erst beim DataPrep-Lauf und sperrt unten die betroffenen Checkboxen.</div>
+          <div style={{fontSize:10.5,color:C.textMuted,marginTop:3,maxWidth:820,lineHeight:1.5}}>Prüft nur die Schreibweise gegen die INPUT-Liste des Dictionaries — ändert keine Auswahl. Die Liste wirkt erst beim DataPrep-Lauf und sperrt unten die betroffenen Checkboxen.</div>
         </div>
         {applyError && <Info type="error">{applyError}</Info>}
       </Sec>
@@ -645,12 +653,12 @@ const PDataPrep = ({dp,setDp,cfg,setCfg,setPg,onDpDone}) => {
         {!simCols && <Info type="warn">Erst oben unter „Pflicht-Spalten" auf „Spalten erkennen" klicken, dann kannst du hier Features auswählen und Datentypen anpassen.</Info>}
         {simCols && (<>
           <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:8}}>
-            <span style={{fontSize:13,fontWeight:600,color:C.dark}}>{selectedCount} / {totalAvail} Features ({numCount} num, {catCount} cat)</span>
+            <span style={{fontSize:13.5,fontWeight:700,color:C.dark}}>{selectedCount} / {totalAvail} Features ({numCount} num, {catCount} cat)</span>
             <div style={{display:"flex",gap:6,alignItems:"center"}}>
               <input value={featureFilter} onChange={e=>setFeatureFilter(e.target.value)}
                 placeholder="Suchen …" spellCheck={false}
                 style={{fontSize:12,padding:"4px 10px",border:"1px solid #d8cfd0",borderRadius:6,width:170,fontFamily:"inherit"}}/>
-              {featureFilter && <span style={{fontSize:11,color:C.gray,whiteSpace:"nowrap"}}>{simCols.filter(c=>c.toUpperCase().includes(featureFilter.toUpperCase())).length} Treffer</span>}
+              {featureFilter && <span style={{fontSize:11,color:C.textMuted,whiteSpace:"nowrap"}}>{simCols.filter(c=>c.toUpperCase().includes(featureFilter.toUpperCase())).length} Treffer</span>}
               {featureFilter && <Btn small secondary onClick={()=>setFeatureFilter("")}>✕</Btn>}
               <Btn small secondary onClick={()=>selectAll(true)}>Alle</Btn>
               <Btn small secondary onClick={()=>selectAll(false)}>Keine</Btn>
@@ -712,11 +720,11 @@ const PDataPrep = ({dp,setDp,cfg,setCfg,setPg,onDpDone}) => {
         {(() => {
           const active = dp.dtFeatures||false;
           return (
-            <div onClick={()=>setDp(prev=>({...prev,dtFeatures:!prev.dtFeatures}))} style={{display:"flex",gap:12,alignItems:"flex-start",padding:"14px 16px",borderRadius:10,border:active?"1.5px solid "+C.ruby:"1.5px solid "+C.border,background:active?C.rose:"#fff",cursor:"pointer",transition:"all 0.15s",userSelect:"none"}}>
-              <input type="checkbox" checked={active} readOnly style={{accentColor:C.ruby,marginTop:2,pointerEvents:"none"}}/>
+            <div onClick={()=>setDp(prev=>({...prev,dtFeatures:!prev.dtFeatures}))} style={{display:"flex",gap:14,alignItems:"flex-start",padding:"15px 18px",borderRadius:12,border:active?"2px solid "+C.ruby:"1.5px solid "+C.border,borderLeft:active?"5px solid "+C.ruby:"5px solid #d9d9d9",background:active?"#FDF7F7":"#fff",cursor:"pointer",transition:"all 0.15s",userSelect:"none"}}>
+              <Switch on={active}/>
               <div>
-                <div style={{fontSize:13,fontWeight:600,color:active?C.dark:C.text,marginBottom:4}}>Datetime-Features extrahieren</div>
-                <div style={{fontSize:11,color:C.textMuted,lineHeight:1.45}}>Erkennt Datums-/Zeitspalten und extrahiert numerische Features. Die eine Entscheidung: Was ist beim Scoring bekannt? <b>Volle Zyklik</b> (API-Ausspielung oder keine) = Monat, Wochentag, Wochenende, Uhrzeit als Modell-Features. <b>Träge Kalenderposition</b> (Batch) = nur Monat/Quartal. Jahr/Quartal/Kohorte entstehen immer zusätzlich als Benchmark-Segmente für die Analyse — nie als Modell-Feature. Standard: <b>aus</b>. Rohe Zeitspalten werden immer verworfen — unbehandelt können sie die Strecke stören.</div>
+                <div style={{fontSize:13.5,fontWeight:700,color:active?C.dark:C.text,marginBottom:4}}>Datetime-Features extrahieren</div>
+                <div style={{fontSize:11,color:C.textMuted,lineHeight:1.45,maxWidth:860}}>Erkennt Datums-/Zeitspalten und extrahiert numerische Features. Die eine Entscheidung: Was ist beim Scoring bekannt? <b>Volle Zyklik</b> (API-Ausspielung oder keine) = Monat, Wochentag, Wochenende, Uhrzeit als Modell-Features. <b>Träge Kalenderposition</b> (Batch) = nur Monat/Quartal. Jahr/Quartal/Kohorte entstehen immer zusätzlich als Benchmark-Segmente für die Analyse — nie als Modell-Feature. Standard: <b>aus</b>. Rohe Zeitspalten werden immer verworfen — unbehandelt können sie die Strecke stören.</div>
               </div>
             </div>
           );
@@ -751,9 +759,9 @@ const PDataPrep = ({dp,setDp,cfg,setCfg,setPg,onDpDone}) => {
             setDtAddText("");
           };
           const mode = dp.dtScoringMode==="batch" ? "batch" : "api";
-          return (<>
+          return (<div style={{marginTop:12,marginLeft:6,paddingLeft:16,borderLeft:"3px solid #E8D5D7"}}>
             <div style={{marginTop:14}}>
-              <div style={{fontSize:12,fontWeight:600,textTransform:"uppercase",letterSpacing:".5px",color:"#999",marginBottom:8}}>Welche Zeitspalten zählen dazu?</div>
+              <SubHead>Welche Zeitspalten zählen dazu?</SubHead>
               {!dp.detectedCols && rows.length===0 && <Info type="info">Nach <strong>„Spalten erkennen“</strong> (oben unter Pflicht-Spalten) erscheinen erkannte Zeitspalten hier als Liste zum Anhaken. String-Datumsspalten (z. B. aus CSV) sind so nicht erkennbar — unten über <strong>+</strong> von Hand ergänzen.</Info>}
               {dp.detectedCols && rows.length===0 && <Info type="info">Keine datetime-Spalten in den Dateien erkannt. String-Datumsspalten (z. B. aus CSV) sind so nicht erkennbar — unten über <strong>+</strong> von Hand ergänzen, das Backend parst sie beim Lauf.</Info>}
               {rows.length>0 && <div style={{border:"1px solid #ede6e7",borderRadius:8,overflow:"hidden"}}>
@@ -770,7 +778,7 @@ const PDataPrep = ({dp,setDp,cfg,setCfg,setPg,onDpDone}) => {
                         </div>
                       </div>
                       <span style={{fontSize:12.5,fontFamily:MONO,color:on?"#333":"#999"}}>{c}</span>
-                      <span style={{fontSize:10.5,color:manual?"#6366f1":"#bbb"}}>{manual?"manuell":"erkannt"}</span>
+                      <span style={{fontSize:10.5,color:manual?"#A8802A":"#bbb"}}>{manual?"manuell":"erkannt"}</span>
                       <span>{manual && <button onClick={()=>removeExtra(c)} title="Entfernen" style={{border:"none",background:"transparent",color:"#999",cursor:"pointer",fontSize:13,lineHeight:1}}>✕</button>}</span>
                     </div>
                   );
@@ -780,10 +788,10 @@ const PDataPrep = ({dp,setDp,cfg,setCfg,setPg,onDpDone}) => {
                 <input value={dtAddText} onChange={e=>setDtAddText(e.target.value)} onKeyDown={e=>{if(e.key==="Enter")addExtra();}} placeholder="Weitere Zeitspalte, z. B. String-Datum aus CSV" style={{flex:1,padding:"6px 10px",border:"1px solid "+C.border,borderRadius:6,fontSize:12,fontFamily:MONO}}/>
                 <Btn small secondary onClick={addExtra}>+ Hinzufügen</Btn>
               </div>
-              <div style={{fontSize:10.5,color:C.gray,marginTop:6}}>Angehakte Spalten gehen in die Extraktion, nicht angehakte werden verworfen — rohe Zeitstempel sind für die Modelle unbrauchbar. In der Feature-Auswahl oben abgewählte Zeitspalten erscheinen hier nicht mehr. Die Erkennung sieht nur echte datetime-Spalten; String-Datumsspalten aus CSV über <strong>+</strong> ergänzen, das Backend parst sie beim Lauf.</div>
+              <div style={{fontSize:10.5,color:C.textMuted,marginTop:6,maxWidth:820,lineHeight:1.5}}>Angehakte Spalten gehen in die Extraktion, nicht angehakte werden verworfen — rohe Zeitstempel sind für die Modelle unbrauchbar. In der Feature-Auswahl oben abgewählte Zeitspalten erscheinen hier nicht mehr. Die Erkennung sieht nur echte datetime-Spalten; String-Datumsspalten aus CSV über <strong>+</strong> ergänzen, das Backend parst sie beim Lauf.</div>
             </div>
             <div style={{marginTop:16}}>
-              <div style={{fontSize:12,fontWeight:600,textTransform:"uppercase",letterSpacing:".5px",color:"#999",marginBottom:8}}>Was ist beim Scoring bekannt? — gilt für alle Zeitspalten</div>
+              <SubHead hint="Gilt für alle Zeitspalten.">Was ist beim Scoring bekannt?</SubHead>
               <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
                 {[
                   {k:"api", label:"Volle Zyklik — API-Ausspielung oder keine", desc:"Score entsteht im Moment des Besuchs (API) — oder das Modell wird gar nicht ausgespielt (reine Analyse): In beiden Fällen ist alles über das Ereignis bekannt. Modell-Features: _MONTH, _DAY_OF_WEEK, _IS_WEEKEND, _HOUR_OF_DAY (bei echten Uhrzeiten) — die CATE-Learner können Zeit-Heterogenität selbst entdecken."},
@@ -791,7 +799,7 @@ const PDataPrep = ({dp,setDp,cfg,setCfg,setPg,onDpDone}) => {
                 ].map(o => {
                   const act = mode === o.k;
                   return (
-                    <label key={o.k} onClick={()=>setDp(prev=>({...prev, dtScoringMode:o.k}))} style={{display:"flex",flexDirection:"column",padding:"14px 16px",borderRadius:10,border:act?"1.5px solid "+C.ruby:"1.5px solid "+C.border,background:act?C.rose:"#fff",cursor:"pointer",transition:"all 0.15s"}}>
+                    <label key={o.k} onClick={()=>setDp(prev=>({...prev, dtScoringMode:o.k}))} style={{display:"flex",flexDirection:"column",padding:"14px 16px",borderRadius:10,border:act?"2px solid "+C.ruby:"1.5px solid "+C.border,background:act?C.rose:"#fff",cursor:"pointer",transition:"all 0.15s"}}>
                       <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:6}}>
                         <input type="radio" name="dp_dtRole" checked={act} readOnly style={{accentColor:C.ruby,pointerEvents:"none"}}/>
                         <span style={{fontSize:13,fontWeight:600,color:act?C.dark:C.text}}>{o.label}</span>
@@ -801,12 +809,12 @@ const PDataPrep = ({dp,setDp,cfg,setCfg,setPg,onDpDone}) => {
                   );
                 })}
               </div>
-              <div style={{fontSize:10.5,color:C.gray,marginTop:8}}>Zusätzlich entstehen immer <code>_YEAR</code>/<code>_QUARTER</code>/<code>_YEAR_MONTH</code> als Benchmark-Segmente in analysis_columns.parquet (Effekt je Kohorte/Zeitscheibe; ohne Doppelanlage zu den Modell-Features) — nie als Modell-Feature: absolute Zeit ist beim Scoring out-of-range und in gepoolten Wellen ein Treatment-Proxy.</div>
+              <div style={{fontSize:10.5,color:C.textMuted,marginTop:8,maxWidth:820,lineHeight:1.5}}>Zusätzlich entstehen immer <code>_YEAR</code>/<code>_QUARTER</code>/<code>_YEAR_MONTH</code> als Benchmark-Segmente in analysis_columns.parquet (Effekt je Kohorte/Zeitscheibe; ohne Doppelanlage zu den Modell-Features) — nie als Modell-Feature: absolute Zeit ist beim Scoring out-of-range und in gepoolten Wellen ein Treatment-Proxy.</div>
               {mode==="batch" && <Info type="info"><strong>Batch-Ausspielung:</strong> Das Produktions-Set ist auf die träge Kalenderposition beschränkt (_MONTH, _QUARTER). Uhrzeit und Wochentag des künftigen Besuchs sind beim wöchentlichen Batch-Lauf unbekannt und werden bewusst nicht abgeleitet — wer sie nutzen will, braucht die API-Ausspielung (Score im Moment des Besuchs).</Info>}
             </div>
-          </>);
+            <Info type="info"><strong>Verhalten:</strong> Zeitzonen-bewusste Spalten werden vor der Extraktion nach Europe/Berlin konvertiert (Web-Tracking liefert oft UTC — ohne Konvertierung wären Uhrzeit und Wochenende verschoben). Die erzeugten Produktions-Features werden automatisch als Features aufgenommen (auch bei Feature-Dictionary/manueller Auswahl) und sind über die Use-Case-Ausschlüsse abwählbar.</Info>
+          </div>);
         })()}
-        {dp.dtFeatures && <Info type="info"><strong>Verhalten:</strong> Zeitzonen-bewusste Spalten werden vor der Extraktion nach Europe/Berlin konvertiert (Web-Tracking liefert oft UTC — ohne Konvertierung wären Uhrzeit und Wochenende verschoben). Die erzeugten Produktions-Features werden automatisch als Features aufgenommen (auch bei Feature-Dictionary/manueller Auswahl) und sind über die Use-Case-Ausschlüsse abwählbar.</Info>}
       </Sec>
 
       <Sec title="Regionaldaten anspielen — KGS8 / PLZ (optional)" accent="#6366f1">
@@ -818,20 +826,22 @@ const PDataPrep = ({dp,setDp,cfg,setCfg,setPg,onDpDone}) => {
               const keys = [prev.kgs8Col||"KGS8", prev.plzCol||"PLZ"];
               return on ? {...prev, geoEnrich:true, kgs8Enrich:true, plzEnrich:true, featureSelection:_geoSel(prev, keys, false)}
                         : {...prev, geoEnrich:false, kgs8Enrich:false, plzEnrich:false, featureSelection:_geoSel(prev, keys, true)};
-            })} style={{display:"flex",gap:12,alignItems:"flex-start",padding:"14px 16px",borderRadius:10,border:open?"1.5px solid "+C.ruby:"1.5px solid "+C.border,background:open?C.rose:"#fff",cursor:"pointer",transition:"all 0.15s",userSelect:"none"}}>
-              <input type="checkbox" checked={open} readOnly style={{accentColor:C.ruby,marginTop:2,pointerEvents:"none"}}/>
+            })} style={{display:"flex",gap:14,alignItems:"flex-start",padding:"15px 18px",borderRadius:12,border:open?"2px solid "+C.ruby:"1.5px solid "+C.border,borderLeft:open?"5px solid "+C.ruby:"5px solid #d9d9d9",background:open?"#FDF7F7":"#fff",cursor:"pointer",transition:"all 0.15s",userSelect:"none"}}>
+              <Switch on={open}/>
               <div>
-                <div style={{fontSize:13,fontWeight:600,color:open?C.dark:C.text,marginBottom:4}}>Regionaldaten anspielen</div>
-                <div style={{fontSize:11,color:C.textMuted,lineHeight:1.45}}>Spielt Regional-Features aus den festen Nexiga-Referenzdatensätzen an jedes Sample an — auf KGS8- und/oder PLZ-Ebene; sind beide aktiv, gewinnt pro Sample die genauere Ebene (Stadt → PLZ, Land → KGS8). Standard: <b>aus</b>. Beim Aktivieren sind beide Ebenen mit den Nexiga-Standardpfaden vorbelegt — die Details klappen unten auf.</div>
+                <div style={{fontSize:13.5,fontWeight:700,color:open?C.dark:C.text,marginBottom:4}}>Regionaldaten anspielen</div>
+                <div style={{fontSize:11,color:C.textMuted,lineHeight:1.45,maxWidth:860}}>Spielt Regional-Features aus den festen Nexiga-Referenzdatensätzen an jedes Sample an — auf KGS8- und/oder PLZ-Ebene; sind beide aktiv, gewinnt pro Sample die genauere Ebene (Stadt → PLZ, Land → KGS8). Standard: <b>aus</b>. Beim Aktivieren sind beide Ebenen mit den Nexiga-Standardpfaden vorbelegt — die Details klappen unten auf.</div>
               </div>
             </div>
           );
         })()}
-        {(dp.geoEnrich || dp.kgs8Enrich || dp.plzEnrich) && (<div style={{marginTop:12}}>
+        {(dp.geoEnrich || dp.kgs8Enrich || dp.plzEnrich) && (<div style={{marginTop:12,marginLeft:6,paddingLeft:16,borderLeft:"3px solid #E8D5D7"}}>
+        <SubHead hint="Sind beide aktiv, gewinnt pro Sample die genauere.">Welche Ebenen?</SubHead>
+        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,alignItems:"stretch"}}>
         {(() => {
           const active = dp.kgs8Enrich||false;
           return (
-            <div onClick={()=>setDp(prev=>({...prev,kgs8Enrich:!prev.kgs8Enrich,featureSelection:_geoSel(prev,[prev.kgs8Col||"KGS8"],prev.kgs8Enrich)}))} style={{display:"flex",gap:12,alignItems:"flex-start",padding:"14px 16px",borderRadius:10,border:active?"1.5px solid "+C.ruby:"1.5px solid "+C.border,background:active?C.rose:"#fff",cursor:"pointer",transition:"all 0.15s",userSelect:"none"}}>
+            <div onClick={()=>setDp(prev=>({...prev,kgs8Enrich:!prev.kgs8Enrich,featureSelection:_geoSel(prev,[prev.kgs8Col||"KGS8"],prev.kgs8Enrich)}))} style={{display:"flex",gap:12,alignItems:"flex-start",padding:"14px 16px",borderRadius:10,border:active?"2px solid "+C.ruby:"1.5px solid "+C.border,background:active?C.rose:"#fff",cursor:"pointer",transition:"all 0.15s",userSelect:"none"}}>
               <input type="checkbox" checked={active} readOnly style={{accentColor:C.ruby,marginTop:2,pointerEvents:"none"}}/>
               <div>
                 <div style={{fontSize:13,fontWeight:600,color:active?C.dark:C.text,marginBottom:4}}>KGS8-Features anspielen</div>
@@ -840,17 +850,10 @@ const PDataPrep = ({dp,setDp,cfg,setCfg,setPg,onDpDone}) => {
             </div>
           );
         })()}
-        {dp.kgs8Enrich && <div style={{maxWidth:560,marginTop:12,display:"flex",flexDirection:"column",gap:10}}>
-          <Inp label="Pfad zum KGS8-Datensatz" value={dp.kgs8File||""} onChange={v=>setDp(prev=>({...prev,kgs8File:v}))} placeholder="/domino/edv/pvc-hf1kundehuk/Geodaten/Nexiga/Output/Nexiga_KGS8_2025.parquet" help="Fester Referenzdatensatz: eine Zeile je KGS8 plus die anzuspielenden Feature-Spalten. Format per Dateiendung: .parquet (empfohlen), .csv, .xlsx/.xls, .sas7bdat."/>
-          <Inp label="KGS8-Spalte in den Eingangsdaten" value={dp.kgs8Col||""} onChange={v=>setDp(prev=>({...prev,kgs8Col:v}))} placeholder="KGS8" help="Schlüsselspalte je Sample (case-insensitiv). Beim Aktivieren wird die Schlüsselspalte in der Feature-Auswahl oben automatisch abgewählt (Join-ID) — bewusst wieder anhakbar, wenn sie zusätzlich als Feature dienen soll."/>
-          <Inp label="KGS8-Spalte im Referenzdatensatz" value={dp.kgs8RefCol||""} onChange={v=>setDp(prev=>({...prev,kgs8RefCol:v}))} placeholder="KGS8" help="Nur ausfüllen, falls die Schlüsselspalte im Referenzdatensatz anders heißt als in den Eingangsdaten (im Nexiga-KGS8-Datensatz heißt sie ebenfalls KGS8). Leer lassen = gleicher Name."/>
-        </div>}
-        {dp.kgs8Enrich && !(dp.kgs8File||"").trim() && <Info type="warn"><strong>Pfad fehlt:</strong> Ohne Pfad zum Referenzdatensatz bricht die Datenaufbereitung mit klarer Fehlermeldung ab. Der Haken kann schon jetzt gesetzt bleiben — Pfad eintragen, sobald bekannt.</Info>}
-        {dp.kgs8Enrich && !!(dp.kgs8File||"").trim() && <Info type="info"><strong>KGS8-Anreicherung aktiv:</strong> Schlüssel werden robust normalisiert (String, führende Nullen auf 8 Stellen — klassische Verlustquelle bei CSV/Excel). Die angespielten Spalten entstehen erst beim DataPrep-Lauf und erscheinen deshalb <b>nicht</b> in der Feature-Liste oben — sie werden automatisch als Features aufgenommen (einzelne über die Use-Case-Ausschlüsse abwählbar). Bestehende Spalten werden nie überschrieben; Log und Report zeigen die Trefferquote.</Info>}
         {(() => {
           const active = dp.plzEnrich||false;
           return (
-            <div onClick={()=>setDp(prev=>({...prev,plzEnrich:!prev.plzEnrich,featureSelection:_geoSel(prev,[prev.plzCol||"PLZ"],prev.plzEnrich)}))} style={{display:"flex",gap:12,alignItems:"flex-start",padding:"14px 16px",borderRadius:10,border:active?"1.5px solid "+C.ruby:"1.5px solid "+C.border,background:active?C.rose:"#fff",cursor:"pointer",transition:"all 0.15s",userSelect:"none",marginTop:12}}>
+            <div onClick={()=>setDp(prev=>({...prev,plzEnrich:!prev.plzEnrich,featureSelection:_geoSel(prev,[prev.plzCol||"PLZ"],prev.plzEnrich)}))} style={{display:"flex",gap:12,alignItems:"flex-start",padding:"14px 16px",borderRadius:10,border:active?"2px solid "+C.ruby:"1.5px solid "+C.border,background:active?C.rose:"#fff",cursor:"pointer",transition:"all 0.15s",userSelect:"none"}}>
               <input type="checkbox" checked={active} readOnly style={{accentColor:C.ruby,marginTop:2,pointerEvents:"none"}}/>
               <div>
                 <div style={{fontSize:13,fontWeight:600,color:active?C.dark:C.text,marginBottom:4}}>PLZ-Features anspielen</div>
@@ -859,12 +862,28 @@ const PDataPrep = ({dp,setDp,cfg,setCfg,setPg,onDpDone}) => {
             </div>
           );
         })()}
-        {dp.plzEnrich && <div style={{maxWidth:560,marginTop:12,display:"flex",flexDirection:"column",gap:10}}>
+        </div>
+        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,alignItems:"start"}}>
+        <div>
+        {dp.kgs8Enrich && <div style={{marginTop:12,display:"flex",flexDirection:"column",gap:10}}>
+          <Inp label="Pfad zum KGS8-Datensatz" value={dp.kgs8File||""} onChange={v=>setDp(prev=>({...prev,kgs8File:v}))} placeholder="/domino/edv/pvc-hf1kundehuk/Geodaten/Nexiga/Output/Nexiga_KGS8_2025.parquet" help="Fester Referenzdatensatz: eine Zeile je KGS8 plus die anzuspielenden Feature-Spalten. Format per Dateiendung: .parquet (empfohlen), .csv, .xlsx/.xls, .sas7bdat."/>
+          <Inp label="KGS8-Spalte in den Eingangsdaten" value={dp.kgs8Col||""} onChange={v=>setDp(prev=>({...prev,kgs8Col:v}))} placeholder="KGS8" help="Schlüsselspalte je Sample (case-insensitiv). Beim Aktivieren wird die Schlüsselspalte in der Feature-Auswahl oben automatisch abgewählt (Join-ID) — bewusst wieder anhakbar, wenn sie zusätzlich als Feature dienen soll."/>
+          <Inp label="KGS8-Spalte im Referenzdatensatz" value={dp.kgs8RefCol||""} onChange={v=>setDp(prev=>({...prev,kgs8RefCol:v}))} placeholder="KGS8" help="Nur ausfüllen, falls die Schlüsselspalte im Referenzdatensatz anders heißt als in den Eingangsdaten (im Nexiga-KGS8-Datensatz heißt sie ebenfalls KGS8). Leer lassen = gleicher Name."/>
+        </div>}
+        {dp.kgs8Enrich && !(dp.kgs8File||"").trim() && <Info type="warn"><strong>Pfad fehlt:</strong> Ohne Pfad zum Referenzdatensatz bricht die Datenaufbereitung mit klarer Fehlermeldung ab. Der Haken kann schon jetzt gesetzt bleiben — Pfad eintragen, sobald bekannt.</Info>}
+        {dp.kgs8Enrich && !!(dp.kgs8File||"").trim() && <Info type="success"><strong>KGS8-Anreicherung aktiv.</strong> Schlüssel werden robust normalisiert (String, führende Nullen auf 8 Stellen — klassische Verlustquelle bei CSV/Excel).</Info>}
+        </div>
+        <div>
+        {dp.plzEnrich && <div style={{marginTop:12,display:"flex",flexDirection:"column",gap:10}}>
           <Inp label="Pfad zum PLZ-Datensatz" value={dp.plzFile||""} onChange={v=>setDp(prev=>({...prev,plzFile:v}))} placeholder="/domino/edv/pvc-hf1kundehuk/Geodaten/Nexiga/Output/Nexiga_PLZ5_2025.parquet" help="Fester Referenzdatensatz: eine Zeile je PLZ plus die anzuspielenden Feature-Spalten — im Kombi-Betrieb mit KGS8 dieselben Spaltennamen wie dort. Format per Dateiendung: .parquet (empfohlen), .csv, .xlsx/.xls, .sas7bdat."/>
           <Inp label="PLZ-Spalte in den Eingangsdaten" value={dp.plzCol||""} onChange={v=>setDp(prev=>({...prev,plzCol:v}))} placeholder="PLZ1" help="Schlüsselspalte je Sample (case-insensitiv) — in den HUK-Analysedaten üblicherweise PLZ1. Beim Aktivieren wird die Schlüsselspalte in der Feature-Auswahl oben automatisch abgewählt (Join-ID) — bewusst wieder anhakbar."/>
           <Inp label="PLZ-Spalte im Referenzdatensatz" value={dp.plzRefCol||""} onChange={v=>setDp(prev=>({...prev,plzRefCol:v}))} placeholder="PLZ_5" help="Name der Schlüsselspalte im PLZ-Referenzdatensatz, falls abweichend von oben — im Nexiga-PLZ-Datensatz heißt sie PLZ_5. Leer lassen = gleicher Name wie in den Eingangsdaten."/>
         </div>}
         {dp.plzEnrich && !(dp.plzFile||"").trim() && <Info type="warn"><strong>Pfad fehlt:</strong> Ohne Pfad zum PLZ-Referenzdatensatz bricht die Datenaufbereitung mit klarer Fehlermeldung ab. Der Haken kann schon jetzt gesetzt bleiben — Pfad eintragen, sobald bekannt.</Info>}
+        {dp.plzEnrich && !!(dp.plzFile||"").trim() && <Info type="success"><strong>PLZ-Anreicherung aktiv.</strong> Schlüssel werden robust normalisiert (String, führende Nullen auf 5 Stellen — klassische Verlustquelle bei CSV/Excel).</Info>}
+        </div>
+        </div>
+        {((dp.kgs8Enrich && !!(dp.kgs8File||"").trim()) || (dp.plzEnrich && !!(dp.plzFile||"").trim())) && <Info type="info"><strong>So wirkt die Anreicherung:</strong> Die angespielten Spalten entstehen erst beim DataPrep-Lauf und erscheinen deshalb <b>nicht</b> in der Feature-Liste oben — sie werden automatisch als Features aufgenommen (einzelne über die Use-Case-Ausschlüsse abwählbar). Bestehende Spalten werden nie überschrieben; Log und Report zeigen die Trefferquote.</Info>}
         {dp.kgs8Enrich && dp.plzEnrich && <Info type="info"><strong>Beide Ebenen aktiv — genauere Ebene je Sample:</strong> Pro Sample gewinnt die lokal feinere Quelle: PLZ, wenn die Gemeinde des Samples mehr PLZ hat, als seine PLZ Gemeinden überspannt (Stadt-Fall); KGS8 im umgekehrten Fall (Land-Fall); bei 1:1 KGS8. Die Kardinalitäten kommen aus der mitgelieferten PLZ↔KGS8-Zuordnungstabelle (OSM-basiert, rubin/data/geo — Refresh per scripts/build_plz_kgs8_mapping.py; eigener Pfad per YAML geo_mapping_file). Beide Referenzen müssen dieselben Feature-Spalten tragen. Zusätzlich entsteht <code>GEO_SOURCE</code> (plz/kgs8/none) als kategoriales Feature — Stadt/Land-Proxy, über die Use-Case-Ausschlüsse abwählbar. Hat die gewählte Quelle keinen Treffer, greift die andere; Log und Report zeigen die Quellen-Verteilung.</Info>}
         </div>)}
       </Sec>
@@ -877,7 +896,7 @@ const PDataPrep = ({dp,setDp,cfg,setCfg,setPg,onDpDone}) => {
           const hasMulti = fileList.length > 1;
           return (<>
 
-          <div style={{fontSize:12,fontWeight:600,textTransform:"uppercase",letterSpacing:".5px",color:"#999",marginBottom:8}}>Datenqualität</div>
+          <SubHead>Datenqualität</SubHead>
           {(() => {
             // NaN-Spalten auf ausgewählte Features filtern (ohne Target, Treatment, Score, deselektierte)
             const sel = dp.featureSelection||{};
@@ -900,7 +919,7 @@ const PDataPrep = ({dp,setDp,cfg,setCfg,setPg,onDpDone}) => {
           })()}
 
           <Divider/>
-          <div style={{fontSize:12,fontWeight:600,textTransform:"uppercase",letterSpacing:".5px",color:"#999",marginBottom:8}}>Mehrfach-Samples je Einheit</div>
+          <SubHead>Mehrfach-Samples je Einheit</SubHead>
           {(() => {
             const gcTrim = (dp.groupCol||"").trim();
             const dcTrim = (dp.dedupCol||"").trim();
@@ -916,7 +935,7 @@ const PDataPrep = ({dp,setDp,cfg,setCfg,setPg,onDpDone}) => {
                 {opts.map(o => {
                   const active = mode === o.k;
                   return (
-                    <label key={o.k} onClick={()=>setMode(o.k)} style={{display:"flex",flexDirection:"column",padding:"14px 16px",borderRadius:10,border:active?"1.5px solid "+C.ruby:"1.5px solid "+C.border,background:active?C.rose:"#fff",cursor:"pointer",transition:"all 0.15s"}}>
+                    <label key={o.k} onClick={()=>setMode(o.k)} style={{display:"flex",flexDirection:"column",padding:"14px 16px",borderRadius:10,border:active?"2px solid "+C.ruby:"1.5px solid "+C.border,background:active?C.rose:"#fff",cursor:"pointer",transition:"all 0.15s"}}>
                       <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:6}}>
                         <input type="radio" name="dp_multiMode" checked={active} readOnly style={{accentColor:C.ruby,pointerEvents:"none"}}/>
                         <span style={{fontSize:13,fontWeight:600,color:active?C.dark:C.text}}>{o.label}</span>
@@ -941,11 +960,11 @@ const PDataPrep = ({dp,setDp,cfg,setCfg,setPg,onDpDone}) => {
 
           {hasMulti && <>
             <Divider/>
-            <div style={{fontSize:12,fontWeight:600,textTransform:"uppercase",letterSpacing:".5px",color:"#999",marginBottom:8}}>Datei-Balance</div>
+            <SubHead>Datei-Balance</SubHead>
             {(() => {
               const active = dp.balanceTreat||false;
               return (
-                <div onClick={()=>setDp(prev=>({...prev,balanceTreat:!prev.balanceTreat}))} style={{display:"flex",gap:12,alignItems:"flex-start",padding:"14px 16px",borderRadius:10,border:active?"1.5px solid "+C.ruby:"1.5px solid "+C.border,background:active?C.rose:"#fff",cursor:"pointer",transition:"all 0.15s",userSelect:"none"}}>
+                <div onClick={()=>setDp(prev=>({...prev,balanceTreat:!prev.balanceTreat}))} style={{display:"flex",gap:12,alignItems:"flex-start",padding:"14px 16px",borderRadius:10,border:active?"2px solid "+C.ruby:"1.5px solid "+C.border,background:active?C.rose:"#fff",cursor:"pointer",transition:"all 0.15s",userSelect:"none"}}>
                   <input type="checkbox" checked={active} readOnly style={{accentColor:C.ruby,marginTop:2,pointerEvents:"none"}}/>
                   <div>
                     <div style={{fontSize:13,fontWeight:600,color:active?C.dark:C.text,marginBottom:4}}>Treatment-Balance über Dateien</div>
@@ -958,11 +977,11 @@ const PDataPrep = ({dp,setDp,cfg,setCfg,setPg,onDpDone}) => {
           </>}
 
           <Divider/>
-          <div style={{fontSize:12,fontWeight:600,textTransform:"uppercase",letterSpacing:".5px",color:"#999",marginBottom:8}}>Ausgabe</div>
+          <SubHead>Ausgabe</SubHead>
           <Inp label="Ausgabepfad" value={dp.outputPath||"runs/data"} onChange={v=>setDp(prev=>({...prev,outputPath:v}))} help="Zielordner für X/T/Y.parquet + Preprocessing-Artefakte"/>
 
           {(hasCSV || hasSAS) && <><Divider/>
-          <div style={{fontSize:12,fontWeight:600,textTransform:"uppercase",letterSpacing:".5px",color:"#999",marginBottom:8}}>Dateiformat</div>
+          <SubHead>Dateiformat</SubHead>
           <div style={{display:"flex",gap:14,flexWrap:"wrap"}}>
             {hasCSV && <div style={{width:260}}><Sel label="Trennzeichen (CSV)" options={[",",";","|","\t"]} value={dp.delimiter||","} onChange={v=>setDp(prev=>({...prev,delimiter:v}))}/></div>}
             {hasSAS && <div style={{width:260}}><Sel label="SAS-Encoding" options={["utf-8","latin-1","cp1252","iso-8859-1"]} value={dp.sasEncoding||"utf-8"} onChange={v=>setDp(prev=>({...prev,sasEncoding:v}))} help="Zeichensatz für SAS7BDAT-Dateien"/></div>}
@@ -981,7 +1000,7 @@ const PDataPrep = ({dp,setDp,cfg,setCfg,setPg,onDpDone}) => {
           const y = buildDataPrepYaml(dp, cfg);
           return (<>
             <div style={{background:"#1e1e2e",borderRadius:10,padding:"16px 20px",fontFamily:MONO,fontSize:11.5,whiteSpace:"pre-wrap",maxHeight:340,overflowY:"auto",lineHeight:1.65,color:"#cdd6f4",boxShadow:"inset 0 2px 8px rgba(0,0,0,0.15)",border:"1px solid #313244"}}>{y}</div>
-            <div style={{marginTop:10,display:"flex",gap:8}}>
+            <div style={{marginTop:14,display:"flex",gap:8}}>
               <Btn small onClick={()=>navigator.clipboard?.writeText(y)}>Kopieren</Btn>
               <Btn small secondary onClick={()=>{const b=new Blob([y],{type:"text/yaml"});const u=URL.createObjectURL(b);const a=document.createElement("a");a.href=u;a.download="config_dataprep.yml";a.click();}}>YAML herunterladen</Btn>
             </div>
@@ -990,7 +1009,7 @@ const PDataPrep = ({dp,setDp,cfg,setCfg,setPg,onDpDone}) => {
       </Sec>
 
       <Sec title="Datenvorbereitung starten" accent="#D4A853">
-        {!dpRunning && !dpDone && !dpError && <Btn onClick={runDataPrep}>Datenvorbereitung starten</Btn>}
+        {!dpRunning && !dpDone && !dpError && <div style={{display:"flex",gap:10,alignItems:"center",flexWrap:"wrap"}}><Btn onClick={runDataPrep}>Datenvorbereitung starten</Btn><Btn small secondary onClick={()=>setPg("datafiles")}>Überspringen – direkt zu Daten</Btn></div>}
         {dpError && !dpRunning && (
           <>
             <Info type="error"><strong>Datenvorbereitung fehlgeschlagen:</strong> {dpError}</Info>
@@ -1019,7 +1038,7 @@ const PDataPrep = ({dp,setDp,cfg,setCfg,setPg,onDpDone}) => {
             <Btn small secondary onClick={()=>{setDpDone(false);setDpProgress(0)}}>Erneut starten</Btn>
           </div>
         </>)}
-        {!dpRunning && !dpDone && <div style={{marginTop:12}}><Btn small secondary onClick={()=>setPg("datafiles")}>Überspringen – direkt zu Daten</Btn></div>}
+        {!dpRunning && !dpDone && dpError && <div style={{marginTop:12}}><Btn small secondary onClick={()=>setPg("datafiles")}>Überspringen – direkt zu Daten</Btn></div>}
       </Sec>
     </>
   );

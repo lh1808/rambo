@@ -13,7 +13,7 @@ const POverview = ({setPg}) => (
         {v:"2",l:"Base-Learner",d:"CatBoost & LightGBM (GBDT)",accent:"#C4343F"},
         {v:"6",l:"Uplift-Metriken",d:"Qini, AUUC, Uplift@k, Policy Value, TOC",accent:"#D4A853"},
         {v:"10",l:"Diagnose-Plots",d:"CATE, Calibration, Qini, TOC, Balance u.a.",accent:"#2d6a4f"},
-        {v:"3×3",l:"Tuning-Stufen",d:"BLT, FMT, CFT — je Schnell, Standard, Intensiv",accent:"#6366f1"},
+        {v:"3×3",l:"Tuning-Stufen",d:"BLT, FMT, CFT — je Schnell, Standard, Intensiv",accent:"#6B0D15"},
       ].map(c => (
         <div key={c.l} style={{background:"#fff",borderRadius:12,padding:"18px 14px",textAlign:"center",borderTop:`3px solid ${c.accent}`,boxShadow:"0 1px 4px rgba(0,0,0,0.04)",transition:"transform 0.2s",cursor:"default",display:"flex",flexDirection:"column",justifyContent:"flex-start"}} onMouseEnter={e=>{e.currentTarget.style.transform="translateY(-2px)"}} onMouseLeave={e=>{e.currentTarget.style.transform="none"}}>
           <div style={{fontSize:28,fontWeight:800,color:c.accent,letterSpacing:-0.5}}>{c.v}</div>
@@ -33,7 +33,7 @@ const POverview = ({setPg}) => (
       </div>
     </Sec>
     <Sec title="Einstieg">
-      <Info><strong>Zwei Wege:</strong> Falls du Rohdaten aufbereiten musst (CSV/SAS → X/T/Y), starte mit der optionalen Datenvorbereitung. Falls du bereits vorbereitete Dateien hast, gehe direkt zu "Daten".</Info>
+      <Lead><strong>Zwei Wege:</strong> Falls du Rohdaten aufbereiten musst (CSV/SAS → X/T/Y), starte mit der optionalen Datenvorbereitung. Falls du bereits vorbereitete Dateien hast, gehe direkt zu "Daten".</Lead>
       <div style={{display:"flex",gap:10,marginTop:12}}>
         <Btn secondary onClick={()=>setPg("dataprep")}>Datenvorbereitung (optional)</Btn>
         <Btn onClick={()=>setPg("datafiles")}>Direkt zu Daten</Btn>

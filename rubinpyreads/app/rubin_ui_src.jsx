@@ -268,9 +268,26 @@ const Sec = ({title,children,accent,sub}) => (
 );
 const Info = ({children,type}) => {
   const m = {warn:{bg:"#fffbeb",border:C.gold,text:"#7a5a00"},success:{bg:"#e8f5ec",border:C.green,text:C.green},error:{bg:"#fff0f0",border:"#cf222e",text:"#cf222e"}};
-  const s = m[type]||{bg:C.rose,border:C.light,text:C.textSec};
-  return <div style={{background:s.bg,borderLeft:`4px solid ${s.border}`,padding:"11px 18px",borderRadius:`0 ${R}px ${R}px 0`,margin:"12px 0",fontSize:13.5,color:s.text,lineHeight:1.65}}>{children}</div>;
+  const s = m[type]||{bg:"#f6f3f3",border:"#c5b9bb",text:C.textSec};
+  return <div style={{background:s.bg,borderLeft:`3px solid ${s.border}`,padding:"9px 14px",borderRadius:`0 ${R}px ${R}px 0`,margin:"10px 0",fontSize:12.5,color:s.text,lineHeight:1.55}}>{children}</div>;
 };
+// Lead: Abschnitts-Einleitung als ruhiger Fließtext. Hinweis-Boxen (Info)
+// bleiben echten Hinweisen und Zuständen vorbehalten.
+const Lead = ({children}) => (
+  <p style={{fontSize:12.5,color:C.textSec,lineHeight:1.55,margin:"0 0 14px 0",maxWidth:820}}>{children}</p>
+);
+// SubHead: Zwischenüberschrift in normaler Schreibweise; ein optionaler Zusatz
+// (hint) steht ruhig dahinter, color färbt z. B. Modellfamilien.
+const SubHead = ({children,hint,color,mt}) => (
+  <div style={{fontSize:13.5,fontWeight:700,color:color||C.dark,marginBottom:8,marginTop:mt||0,letterSpacing:0.1}}>{children}{hint && <span style={{fontWeight:400,color:C.textMuted,fontSize:12,marginLeft:8}}>{hint}</span>}</div>
+);
+// Switch: der Schalter der Toggle-Komponente als reines Anzeige-Element
+// (Hauptschalter aufklappbarer Sektionen).
+const Switch = ({on}) => (
+  <div style={{width:40,minWidth:40,height:22,borderRadius:11,background:on?C.ruby:"#d0d0d0",position:"relative",transition:"background 0.2s",flexShrink:0,boxShadow:"inset 0 1px 3px rgba(0,0,0,0.1)",marginTop:1}}>
+    <div style={{width:16,height:16,borderRadius:8,background:"#fff",position:"absolute",top:3,left:on?21:3,transition:"left 0.2s",boxShadow:"0 1px 4px rgba(0,0,0,0.18)"}}/>
+  </div>
+);
 const MC = ({value,label,desc,highlight,accent}) => {
   const v = String(value);
   const isLong = v.length > 4;
@@ -504,7 +521,7 @@ const ProgressTracker = ({currentStep,error,steps,enabled,completedSteps,stepPro
 const listify = v => Array.isArray(v) ? v : String(v==null?"":v).split(/[,;\n]+/).map(x=>x.trim()).filter(Boolean);
 const listText = v => Array.isArray(v) ? v.join(", ") : (v==null ? "" : String(v));
 
-const DEFAULT_CFG = {studyType:"rct",expName:"rubin",seed:42,tuningSeed:18,models:["NonParamDML","DRLearner","SLearner","TLearner","XLearner","ParamDML","CausalForestDML","CausalForest"],baseLearner:"catboost",ensembleEnabled:true,tuningEnabled:false,tuningTrials:50,tuningSingleFold:false,tuningModels:[],fmtEnabled:false,fmtModels:[],fmtSingleFold:false,fmtTrials:50,fmtMaxRows:0,fmtOverfitPenalty:0.0,fmtOverfitTolerance:0.1,fmtOverfitMaxGap:1.0,fmtScorer:"auto",cfTune:false,cfTrials:50,cfSingleFold:false,cfScorer:"auto",cfTuneModels:[],cfOverfitPenalty:0.0,cfOverfitTolerance:0.1,cfOverfitMaxGap:1.0,bundleEnabled:false,bundleDir:"runs/bundles",bundleMlflow:true,surrEnabled:false,surrMinLeaf:50,surrLeaves:31,surrDepth:0,fsEnabled:false,fsMethods:["catboost_importance"],fsCorrThresh:0.9,fsMaxFeatures:77,fsAlwaysKeep:[],qiniNoiseBand:true,qiniNoisePerms:200,benchSegCols:[],benchMinEffect:0,downsample:false,dfFrac:0.1,reduceMem:true,validateOn:"cross",cvSplits:5,treatmentType:"binary",refGroup:0,selMetric:"qini",higherBetter:true,manualChamp:null,hasNaN:false,nanCols:[],explEnabled:false,explSampleSize:10000,explTopN:20,shapModels:[],shapBins:10,histScoreName:"historical_score",histScoreCol:"S",histScoreHigher:true,outputDir:"",blFixed:{},fmtFixed:{},cfFixed:{},tuningTimeout:0,tuningMaxRows:0,fmtTimeout:0,maxPredRows:0,parallelLevel:3,workDir:null,mcIters:null,mcAgg:"mean",dmlCrossfitFolds:5,overfitPenalty:0.0,overfitTolerance:0.2,overfitMaxGap:1.0};
+const DEFAULT_CFG = {studyType:"rct",expName:"rubin",seed:42,tuningSeed:18,models:["NonParamDML","DRLearner","SLearner","TLearner","XLearner","ParamDML","CausalForestDML","CausalForest"],baseLearner:"catboost",ensembleEnabled:true,tuningEnabled:false,tuningTrials:50,tuningSingleFold:false,tuningModels:[],fmtEnabled:false,fmtModels:[],fmtSingleFold:false,fmtTrials:50,fmtMaxRows:0,fmtOverfitPenalty:0.0,fmtOverfitTolerance:0.1,fmtOverfitMaxGap:1.0,fmtScorer:"auto",cfTune:false,cfTrials:50,cfSingleFold:false,cfScorer:"auto",cfTuneModels:[],cfOverfitPenalty:0.0,cfOverfitTolerance:0.1,cfOverfitMaxGap:1.0,bundleEnabled:false,bundleDir:"runs/bundles",bundleMlflow:true,surrEnabled:false,surrMinLeaf:50,surrLeaves:31,surrDepth:0,fsEnabled:false,fsMethods:["catboost_importance"],fsCorrThresh:0.9,fsMaxFeatures:77,fsAlwaysKeep:[],qiniNoiseBand:true,qiniNoisePerms:200,benchSegCols:[],benchMinEffect:0,downsample:false,dfFrac:0.1,reduceMem:true,validateOn:"cross",cvSplits:5,treatmentType:"binary",refGroup:0,selMetric:"qini",higherBetter:true,manualChamp:null,hasNaN:false,nanCols:[],explEnabled:false,explSampleSize:1000,explTopN:20,shapModels:[],shapBins:10,histScoreName:"historical_score",histScoreCol:"S",histScoreHigher:true,outputDir:"",blFixed:{},fmtFixed:{},cfFixed:{},tuningTimeout:0,tuningMaxRows:0,fmtTimeout:0,maxPredRows:0,parallelLevel:3,workDir:null,mcIters:null,mcAgg:"mean",dmlCrossfitFolds:5,overfitPenalty:0.0,overfitTolerance:0.2,overfitMaxGap:1.0};
 
 
 
@@ -536,7 +553,7 @@ const ADDON_PRESETS = [
     cfg:{fsEnabled:true,fsMethods:["catboost_importance","causal_forest"],fsCorrThresh:0.9,fsMaxFeatures:77}},
   // ── Erklärbarkeit ──
   {key:"explainability",label:"Explainability",desc:"SHAP-Analyse des Champions",group:"interpret",
-    cfg:{explEnabled:true,explSampleSize:10000,explTopN:20}},
+    cfg:{explEnabled:true,explSampleSize:1000,explTopN:20}},
   // ── Tuning-Regularisierung ──
   {key:"reg_moderate",label:"Moderat",desc:"Milde Penalty: Meta-BLT 20%, Final (FMT/CFT) 20%. Für moderate Stichproben.",group:"regularization",
     cfg:{overfitPenalty:0.2,overfitTolerance:0.2,fmtOverfitPenalty:0.2,fmtOverfitTolerance:0.1,cfOverfitPenalty:0.2,cfOverfitTolerance:0.1}},
@@ -569,7 +586,7 @@ const POverview = ({setPg}) => (
         {v:"2",l:"Base-Learner",d:"CatBoost & LightGBM (GBDT)",accent:"#C4343F"},
         {v:"6",l:"Uplift-Metriken",d:"Qini, AUUC, Uplift@k, Policy Value, TOC",accent:"#D4A853"},
         {v:"10",l:"Diagnose-Plots",d:"CATE, Calibration, Qini, TOC, Balance u.a.",accent:"#2d6a4f"},
-        {v:"3×3",l:"Tuning-Stufen",d:"BLT, FMT, CFT — je Schnell, Standard, Intensiv",accent:"#6366f1"},
+        {v:"3×3",l:"Tuning-Stufen",d:"BLT, FMT, CFT — je Schnell, Standard, Intensiv",accent:"#6B0D15"},
       ].map(c => (
         <div key={c.l} style={{background:"#fff",borderRadius:12,padding:"18px 14px",textAlign:"center",borderTop:`3px solid ${c.accent}`,boxShadow:"0 1px 4px rgba(0,0,0,0.04)",transition:"transform 0.2s",cursor:"default",display:"flex",flexDirection:"column",justifyContent:"flex-start"}} onMouseEnter={e=>{e.currentTarget.style.transform="translateY(-2px)"}} onMouseLeave={e=>{e.currentTarget.style.transform="none"}}>
           <div style={{fontSize:28,fontWeight:800,color:c.accent,letterSpacing:-0.5}}>{c.v}</div>
@@ -589,7 +606,7 @@ const POverview = ({setPg}) => (
       </div>
     </Sec>
     <Sec title="Einstieg">
-      <Info><strong>Zwei Wege:</strong> Falls du Rohdaten aufbereiten musst (CSV/SAS → X/T/Y), starte mit der optionalen Datenvorbereitung. Falls du bereits vorbereitete Dateien hast, gehe direkt zu "Daten".</Info>
+      <Lead><strong>Zwei Wege:</strong> Falls du Rohdaten aufbereiten musst (CSV/SAS → X/T/Y), starte mit der optionalen Datenvorbereitung. Falls du bereits vorbereitete Dateien hast, gehe direkt zu "Daten".</Lead>
       <div style={{display:"flex",gap:10,marginTop:12}}>
         <Btn secondary onClick={()=>setPg("dataprep")}>Datenvorbereitung (optional)</Btn>
         <Btn onClick={()=>setPg("datafiles")}>Direkt zu Daten</Btn>
@@ -967,6 +984,12 @@ const PDataPrep = ({dp,setDp,cfg,setCfg,setPg,onDpDone}) => {
               hasNaN:nanAfterPrep, nanCols:nanAfterPrep?postNanCols:[],
               ...(hasEval ? {eval_x_file:outPath+"/X_eval.parquet", eval_t_file:outPath+"/T_eval.parquet", eval_y_file:outPath+"/Y_eval.parquet", ...((dp.scoreName||"").trim() ? {eval_s_file:outPath+"/S_eval.parquet"} : {}), validateOn:"external"} : {}),
               eval_mask_file: hasTmes ? outPath+"/eval_mask.npy" : "",
+              // Gruppen-Folds: groups.parquet explizit in die Analyse-Config
+              // eintragen (die Auto-Erkennung neben x_file findet sie zwar
+              // auch, aber config_ui.yml soll selbsterklärend sein). Ohne
+              // aktive Gruppen leeren - sonst bliebe ein stale Pfad aus einem
+              // früheren Gruppen-Lauf in der Config kleben.
+              groups_file: ((dp.groupCol||"").trim() && !dp.dedup) ? outPath+"/groups.parquet" : "",
               dpEvalMode: _evalMode,
               ...mlflowUpdate,
             }));
@@ -1042,7 +1065,7 @@ const PDataPrep = ({dp,setDp,cfg,setCfg,setPg,onDpDone}) => {
 
       {/* ── Evaluationsmodus ── */}
       <Sec title="Evaluationsmodus" accent="#D4A853">
-        <Info>Bestimmt, wie die Modelle nach dem Training evaluiert werden. Diese Auswahl wird an die Analyse-Pipeline übertragen.</Info>
+        <Lead>Bestimmt, wie die Modelle nach dem Training evaluiert werden. Diese Auswahl wird an die Analyse-Pipeline übertragen.</Lead>
         <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:10,marginTop:4}}>
           {[
             {k:"cross",label:"Cross-Validation",desc:"K-Fold auf den Trainingsdaten. Alle Daten werden effizient genutzt. Standard für explorative Analysen."},
@@ -1057,10 +1080,10 @@ const PDataPrep = ({dp,setDp,cfg,setCfg,setPg,onDpDone}) => {
                 // ungültig — sonst analysiert der nächste Lauf still weiter im
                 // TMES-Regime ("gleiche Files, anderer Uplift").
                 if(o.k!=="tmes") setCfg(prev=>({...prev, eval_mask_file:""}));
-              }} style={{display:"flex",flexDirection:"column",padding:"14px 16px",borderRadius:10,border:active?"1.5px solid #D4A853":"1.5px solid "+C.border,background:active?"#fffbeb":"#fff",cursor:"pointer",transition:"all 0.15s"}}>
+              }} style={{display:"flex",flexDirection:"column",padding:"14px 16px",borderRadius:10,border:active?"2px solid "+C.ruby:"1.5px solid "+C.border,background:active?C.rose:"#fff",cursor:"pointer",transition:"all 0.15s"}}>
                 <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:6}}>
-                  <input type="radio" name="dp_evalMode" checked={active} readOnly style={{accentColor:"#D4A853",pointerEvents:"none"}}/>
-                  <span style={{fontSize:13,fontWeight:600,color:active?"#7a5a00":C.dark}}>{o.label}</span>
+                  <input type="radio" name="dp_evalMode" checked={active} readOnly style={{accentColor:C.ruby,pointerEvents:"none"}}/>
+                  <span style={{fontSize:13,fontWeight:600,color:active?C.dark:C.text}}>{o.label}</span>
                 </div>
                 <div style={{fontSize:11,color:C.textMuted,lineHeight:1.4}}>{o.desc}</div>
               </label>
@@ -1072,7 +1095,7 @@ const PDataPrep = ({dp,setDp,cfg,setCfg,setPg,onDpDone}) => {
       <Tabs tabs={["Dateipfade","Datei-Upload"]} active={dpTab} onSelect={setDpTab}/>
 
       <Sec title="Rohdaten laden" accent="#D4A853">
-        <Info>Eine oder mehrere Rohdateien laden (CSV, Parquet, SAS7BDAT).</Info>
+        <Lead>Eine oder mehrere Rohdateien laden (CSV, Parquet, SAS7BDAT).</Lead>
         <div style={{fontSize:12.5,fontWeight:600,color:"#24292f",marginBottom:8}}>Dateien</div>
         {dpTab==="Dateipfade" ? (<>
           {files.map((f,i) => (
@@ -1112,7 +1135,7 @@ const PDataPrep = ({dp,setDp,cfg,setCfg,setPg,onDpDone}) => {
 
         {files.filter(f=>f.trim()).length > 1 && (<>
           <Divider/>
-          <div style={{fontSize:13,fontWeight:600,color:C.dark,marginBottom:8}}>Mehrdatei-Logik</div>
+          <SubHead>Mehrdatei-Logik</SubHead>
           <div style={{display:"flex",gap:10}}>
             {[
               {k:"merge",l:"Merge",d:"Alle Dateien vertikal zusammenführen (pd.concat). Fehlende Spalten → NaN. Typisch: mehrere Exporte desselben Schemas."},
@@ -1137,8 +1160,8 @@ const PDataPrep = ({dp,setDp,cfg,setCfg,setPg,onDpDone}) => {
           )}
           <Divider/>
           {(dp.evalMode||"cross")==="tmes" && (<>
-          <div style={{fontSize:13,fontWeight:600,color:C.dark,marginBottom:8}}>Train Many, Evaluate Some</div>
-          <Info>Wähle eine oder mehrere Dateien, auf denen die Evaluation (Uplift-Metriken, DRTester-Plots, Policy Values) durchgeführt wird. Alle Dateien werden für Training und Cross-Prediction genutzt — die Auswahl filtert nur die Evaluation.</Info>
+          <SubHead>Train Many, Evaluate Some</SubHead>
+          <Lead>Wähle eine oder mehrere Dateien, auf denen die Evaluation (Uplift-Metriken, DRTester-Plots, Policy Values) durchgeführt wird. Alle Dateien werden für Training und Cross-Prediction genutzt — die Auswahl filtert nur die Evaluation.</Lead>
           {files.filter(f=>f.trim()).length > 1 ? (
             <div style={{display:"flex",flexDirection:"column",gap:6,marginTop:8}}>
               {files.map((f,i) => {
@@ -1146,7 +1169,7 @@ const PDataPrep = ({dp,setDp,cfg,setCfg,setPg,onDpDone}) => {
                 const evalIdxs = dp.evalFileIdxs || (dp.evalFileIdx != null ? [dp.evalFileIdx] : []);
                 const checked = evalIdxs.includes(i);
                 return (
-                  <label key={i} style={{display:"flex",alignItems:"center",gap:8,padding:"8px 12px",borderRadius:8,border:checked?"1.5px solid "+C.ruby:"1.5px solid "+C.border,background:checked?"rgba(155,17,30,0.03)":"#fff",cursor:"pointer",transition:"all 0.15s"}}>
+                  <label key={i} style={{display:"flex",alignItems:"center",gap:8,padding:"8px 12px",borderRadius:8,border:checked?"2px solid "+C.ruby:"1.5px solid "+C.border,background:checked?"rgba(155,17,30,0.03)":"#fff",cursor:"pointer",transition:"all 0.15s"}}>
                     <input type="checkbox" checked={checked} style={{accentColor:C.ruby}} onChange={e=>{
                       const cur = [...(dp.evalFileIdxs || (dp.evalFileIdx != null ? [dp.evalFileIdx] : []))];
                       if(e.target.checked){cur.push(i)}else{const j=cur.indexOf(i);if(j>=0)cur.splice(j,1)}
@@ -1167,7 +1190,7 @@ const PDataPrep = ({dp,setDp,cfg,setCfg,setPg,onDpDone}) => {
       </Sec>
 
       {(dp.evalMode||"cross")==="external" && <Sec title="Externer Evaluationsdatensatz" accent="#6366f1">
-        <Info>Separater Datensatz für externe Validierung. Der Preprocessor wird <strong>nur auf den Trainingsdaten</strong> (oben) gefittet und dann auf die Eval-Daten angewendet – kein Data-Leakage.</Info>
+        <Lead>Separater Datensatz für externe Validierung. Der Preprocessor wird <strong>nur auf den Trainingsdaten</strong> (oben) gefittet und dann auf die Eval-Daten angewendet – kein Data-Leakage.</Lead>
         {(()=>{
           if(!(dp.evalFiles||[]).length) setDp(prev=>({...prev,evalFiles:[""]}));
           return null;
@@ -1195,10 +1218,10 @@ const PDataPrep = ({dp,setDp,cfg,setCfg,setPg,onDpDone}) => {
                       else alert("Upload fehlgeschlagen: "+(d.message||""))
                     }catch(err){alert("Upload fehlgeschlagen: "+(err.message||""))}
                   };inp.click()}}
-                  style={{border:"1.5px solid "+(f.trim()?"#86efac":"#c4b5fd"),borderRadius:10,padding:"20px 16px",textAlign:"center",background:f.trim()?"#f0fdf4":"#f5f3ff",cursor:"pointer",transition:"all 0.15s"}}
-                  onMouseEnter={e=>{e.currentTarget.style.borderColor="#6366f1";e.currentTarget.style.background="#ede9fe"}}
-                  onMouseLeave={e=>{e.currentTarget.style.borderColor=f.trim()?"#86efac":"#c4b5fd";e.currentTarget.style.background=f.trim()?"#f0fdf4":"#f5f3ff"}}>
-                  <div style={{fontWeight:600,color:f.trim()?"#059669":"#6366f1",fontSize:12.5}}>{f.trim() ? "✓ "+f.split("/").pop() : `Eval-Datei ${i+1} hochladen`}</div>
+                  style={{border:"1.5px solid "+(f.trim()?"#86efac":"#d4b5b8"),borderRadius:10,padding:"20px 16px",textAlign:"center",background:f.trim()?"#f0fdf4":"#faf8f8",cursor:"pointer",transition:"all 0.15s"}}
+                  onMouseEnter={e=>{e.currentTarget.style.borderColor="#D4A853";e.currentTarget.style.background="#fffbeb"}}
+                  onMouseLeave={e=>{e.currentTarget.style.borderColor=f.trim()?"#86efac":"#d4b5b8";e.currentTarget.style.background=f.trim()?"#f0fdf4":"#faf8f8"}}>
+                  <div style={{fontWeight:600,color:f.trim()?"#059669":"#6B0D15",fontSize:12.5}}>{f.trim() ? "✓ "+f.split("/").pop() : `Eval-Datei ${i+1} hochladen`}</div>
                   <div style={{fontSize:10.5,color:"#999",marginTop:3}}>{f.trim() ? "Klicken zum Ersetzen" : "Klicken zum Hochladen"}</div>
                 </div>
               ))}
@@ -1208,14 +1231,15 @@ const PDataPrep = ({dp,setDp,cfg,setCfg,setPg,onDpDone}) => {
       </Sec>}
 
       <Sec title="Pflicht-Spalten zuweisen">
-        <Info>Definiere, welche Spalte Treatment (T), Outcome (Y) und optional den historischen Score (S) enthält. Diese Spalten werden nicht als Features genutzt.</Info>
+        <Lead>Definiere, welche Spalte Treatment (T), Outcome (Y) und optional den historischen Score (S) enthält. Diese Spalten werden nicht als Features genutzt.</Lead>
 
-        <div style={{marginTop:0}}>
-          <div style={{fontSize:12,fontWeight:600,color:"#24292f",marginBottom:6}}>Target-Spalte (Y)</div>
-          <div style={{display:"grid",gridTemplateColumns:(dp.targets||[""]).length>1?"1fr 1fr":"1fr",gap:6}}>
+        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:"0 16px",alignItems:"start"}}>
+        <div style={{marginBottom:16}}>
+          <div style={{fontSize:12,fontWeight:600,color:C.text,marginBottom:5,letterSpacing:0.1}}>Target-Spalte (Y)</div>
+          <div style={{display:"grid",gridTemplateColumns:"1fr",gap:6}}>
             {(dp.targets||[""]).map((t,i) => (
               <div key={i} style={{display:"flex",gap:6,alignItems:"center"}}>
-                <input type="text" value={t} onChange={e=>{const nt=[...(dp.targets||[""])];nt[i]=e.target.value;setDp(prev=>({...prev,targets:nt}))}} placeholder="z.B. Y, OUTCOME, ..." style={{flex:1,height:34,padding:"0 10px",border:"1.5px solid "+C.border,borderRadius:6,fontSize:13,background:"#fff",outline:"none",boxSizing:"border-box"}}/>
+                <input type="text" value={t} onChange={e=>{const nt=[...(dp.targets||[""])];nt[i]=e.target.value;setDp(prev=>({...prev,targets:nt}))}} placeholder="z.B. Y, OUTCOME, ..." style={{flex:1,minWidth:0,height:H,padding:"0 12px",border:"1.5px solid "+C.border,borderRadius:R,fontSize:13.5,background:"#fff",outline:"none",boxSizing:"border-box"}}/>
                 {(dp.targets||[""]).length > 1 && <button onClick={()=>{const nt=(dp.targets||[""]).filter((_,j)=>j!==i);setDp(prev=>({...prev,targets:nt}))}} style={{border:"none",background:"none",cursor:"pointer",color:"#999",fontSize:14,padding:2}}>✕</button>}
               </div>
             ))}
@@ -1226,12 +1250,13 @@ const PDataPrep = ({dp,setDp,cfg,setCfg,setPg,onDpDone}) => {
           </div>
         </div>
 
-        <div style={{marginTop:14}}>
+        <div>
           <Inp label="Treatment-Spalte (T)" value={dp.treatment||""} onChange={v=>setDp(prev=>({...prev,treatment:v}))} help="Name der Spalte mit dem Treatment-Indikator" placeholder="z.B. T, TREATMENT, ..."/>
         </div>
 
-        <div style={{marginTop:14}}>
+        <div>
           <Inp label="Score-Spalte (S, optional)" value={dp.scoreName!=null?dp.scoreName:""} onChange={v=>setDp(prev=>({...prev,scoreName:v}))} placeholder="z.B. S, BEA_SCORE, ..." help="Historischer Score für Benchmark-Vergleich. Achtung bei Rang-Scores (1 = beste Klasse): in der Analyse higher_is_better auf false stellen."/>
+        </div>
         </div>
 
         {/* Validierung: Existieren die zugewiesenen Spalten in den erkannten Daten? */}
@@ -1275,10 +1300,10 @@ const PDataPrep = ({dp,setDp,cfg,setCfg,setPg,onDpDone}) => {
 
         {(dp.treatValues||[]).length > 0 && (<>
           <Divider/>
-          <div style={{fontSize:13,fontWeight:600,color:C.dark,marginBottom:8}}>Treatment-Ausprägungen zuordnen</div>
-          <Info>Jede Ausprägung in der Treatment-Spalte muss einem numerischen Wert zugeordnet werden: <strong>0 = Control</strong>, <strong>1, 2, ... = Treatment-Arme</strong>. Bei Binary Treatment nur 0 und 1. Bei Multi-Treatment beliebig viele Arme.</Info>
+          <SubHead>Treatment-Ausprägungen zuordnen</SubHead>
+          <Lead>Jede Ausprägung in der Treatment-Spalte muss einem numerischen Wert zugeordnet werden: <strong>0 = Control</strong>, <strong>1, 2, ... = Treatment-Arme</strong>. Bei Binary Treatment nur 0 und 1. Bei Multi-Treatment beliebig viele Arme.</Lead>
           <div style={{border:"1px solid #ede6e7",borderRadius:8,overflow:"hidden",marginTop:8}}>
-            <div style={{display:"grid",gridTemplateColumns:"1fr 120px 1fr",fontSize:11.5,fontWeight:600,padding:"8px 14px",background:"#6B0D15",color:"#fff"}}>
+            <div style={{display:"grid",gridTemplateColumns:"1fr 140px 1fr",columnGap:18,fontSize:11.5,fontWeight:600,padding:"8px 14px",background:"#6B0D15",color:"#fff"}}>
               <span>Rohwert</span><span>Zuordnung</span><span>Bedeutung</span>
             </div>
             {(dp.treatValues||[]).map((val,i) => {
@@ -1286,7 +1311,7 @@ const PDataPrep = ({dp,setDp,cfg,setCfg,setPg,onDpDone}) => {
               const numVal = mapped != null ? Number(mapped) : i;
               const isControl = numVal === 0;
               return (
-                <div key={val} style={{display:"grid",gridTemplateColumns:"1fr 120px 1fr",padding:"9px 14px",borderBottom:"1px solid #f5f0f0",background:isControl?"#fffbeb":i%2===0?"#fff":"#fdfafa",alignItems:"center"}}>
+                <div key={val} style={{display:"grid",gridTemplateColumns:"1fr 140px 1fr",columnGap:18,padding:"9px 14px",borderBottom:"1px solid #f5f0f0",background:isControl?"#fffbeb":i%2===0?"#fff":"#fdfafa",alignItems:"center"}}>
                   <span style={{fontSize:13,fontFamily:MONO,fontWeight:500,color:"#333"}}>{val}</span>
                   <div>
                     <select value={numVal} onChange={e=>{
@@ -1331,11 +1356,11 @@ const PDataPrep = ({dp,setDp,cfg,setCfg,setPg,onDpDone}) => {
       </Sec>
 
       <Sec title="Feature Dictionary laden (optional)" accent="#6366f1">
-        <Info>Lade optional ein bestehendes Feature Dictionary (Excel mit NAME, ROLE, LEVEL). Nur <code style={{background:"#f8f0f0",padding:"1px 5px",borderRadius:3}}>ROLE=INPUT</code> wird als Feature übernommen, <code style={{background:"#f8f0f0",padding:"1px 5px",borderRadius:3}}>LEVEL=NOMINAL</code> als kategorisch. Du kannst diesen Schritt überspringen und direkt unten manuell arbeiten.</Info>
+        <Lead>Lade optional ein bestehendes Feature Dictionary (Excel mit NAME, ROLE, LEVEL). Nur <code style={{background:"#f8f0f0",padding:"1px 5px",borderRadius:3}}>ROLE=INPUT</code> wird als Feature übernommen, <code style={{background:"#f8f0f0",padding:"1px 5px",borderRadius:3}}>LEVEL=NOMINAL</code> als kategorisch. Du kannst diesen Schritt überspringen und direkt unten manuell arbeiten.</Lead>
         {dpTab==="Dateipfade" ? (
           <Inp label="Feature Dictionary Pfad" placeholder="runs/exports/feature_dictionary.xlsx" value={dp.featurePath} onChange={v=>{setDictInputs(null); setDp(prev=>({...prev,featurePath:v}));}}/>
         ) : (
-          <div style={{border:"1.5px solid "+(dp.featurePath?"#86efac":"#c4b5fd"),borderRadius:10,padding:"20px 16px",textAlign:"center",background:dp.featurePath?"#f0fdf4":"#f5f3ff",cursor:"pointer",transition:"all 0.15s"}}
+          <div style={{border:"1.5px solid "+(dp.featurePath?"#86efac":"#d4b5b8"),borderRadius:10,padding:"20px 16px",textAlign:"center",background:dp.featurePath?"#f0fdf4":"#faf8f8",cursor:"pointer",transition:"all 0.15s"}}
             onClick={()=>{const inp=document.createElement("input");inp.type="file";inp.accept=".xlsx,.xls,.csv";inp.onchange=async e=>{
               const file=e.target.files?.[0];if(!file)return;
               const fd=new FormData();fd.append("file",file);
@@ -1344,9 +1369,9 @@ const PDataPrep = ({dp,setDp,cfg,setCfg,setPg,onDpDone}) => {
                 else alert("Upload fehlgeschlagen: "+(d.message||""))
               }catch(err){alert("Upload fehlgeschlagen: "+(err.message||""))}
             };inp.click()}}
-            onMouseEnter={e=>{e.currentTarget.style.borderColor="#6366f1";e.currentTarget.style.background="#ede9fe"}}
-            onMouseLeave={e=>{e.currentTarget.style.borderColor=dp.featurePath?"#86efac":"#c4b5fd";e.currentTarget.style.background=dp.featurePath?"#f0fdf4":"#f5f3ff"}}>
-            <div style={{fontWeight:600,color:dp.featurePath?"#059669":"#6366f1",fontSize:12.5}}>{dp.featurePath ? "✓ "+dp.featurePath.split("/").pop() : "Dictionary hochladen (.xlsx / .csv)"}</div>
+            onMouseEnter={e=>{e.currentTarget.style.borderColor="#D4A853";e.currentTarget.style.background="#fffbeb"}}
+            onMouseLeave={e=>{e.currentTarget.style.borderColor=dp.featurePath?"#86efac":"#d4b5b8";e.currentTarget.style.background=dp.featurePath?"#f0fdf4":"#faf8f8"}}>
+            <div style={{fontWeight:600,color:dp.featurePath?"#059669":"#6B0D15",fontSize:12.5}}>{dp.featurePath ? "✓ "+dp.featurePath.split("/").pop() : "Dictionary hochladen (.xlsx / .csv)"}</div>
             <div style={{fontSize:10.5,color:"#999",marginTop:3}}>{dp.featurePath ? "Klicken zum Ersetzen" : "Klicken zum Hochladen"}</div>
           </div>
         )}
@@ -1384,7 +1409,7 @@ const PDataPrep = ({dp,setDp,cfg,setCfg,setPg,onDpDone}) => {
               </span>
             )}
         </div>
-        <div style={{fontSize:10.5,color:C.gray,marginTop:3}}>Liest ROLE=INPUT aus dem Dictionary und belegt die Feature-Auswahl unten vor — Spalten außerhalb des Dictionaries werden abgewählt.{!dp.featurePath && " Zuerst oben ein Dictionary angeben."}</div>
+        <div style={{fontSize:10.5,color:C.textMuted,marginTop:3,maxWidth:820,lineHeight:1.5}}>Liest ROLE=INPUT aus dem Dictionary und belegt die Feature-Auswahl unten vor — Spalten außerhalb des Dictionaries werden abgewählt.{!dp.featurePath && " Zuerst oben ein Dictionary angeben."}</div>
         <Divider/>
         <div>
           <label style={{fontSize:12,fontWeight:600,color:C.dark,display:"block",marginBottom:3}}>Use-Case-Ausschlüsse (optional)</label>
@@ -1393,12 +1418,12 @@ const PDataPrep = ({dp,setDp,cfg,setCfg,setPg,onDpDone}) => {
             value={dp.excludeFeaturesText||""} onChange={e=>setDp(prev=>({...prev,excludeFeaturesText:e.target.value}))}/>
           <div style={{display:"flex",alignItems:"center",gap:8,marginTop:4}}>
             <Btn small secondary disabled={!dp.featurePath} onClick={checkExcludes}>Ausschlüsse prüfen</Btn>
-            {excludeEntries.length>0 && !dictInputs && <span style={{fontSize:11.5,color:C.gray}}>{excludeEntries.length} Eintrag/Einträge — noch ungeprüft</span>}
+            {excludeEntries.length>0 && !dictInputs && <span style={{fontSize:11.5,color:C.textMuted}}>{excludeEntries.length} Eintrag/Einträge — noch ungeprüft</span>}
             {dictInputs&&dictInputs.error && <span style={{fontSize:11.5,color:"#b00020"}}>{dictInputs.error}</span>}
             {unknownExcludes&&unknownExcludes.length===0 && excludeEntries.length>0 && <span style={{fontSize:11.5,color:"#1a7f37"}}>✓ alle {excludeEntries.length} im Dictionary ({dictInputs.n} INPUTs)</span>}
             {unknownExcludes&&unknownExcludes.length>0 && <span style={{fontSize:11.5,color:"#856404"}}>⚠ nicht im Dictionary: {unknownExcludes.join(", ")}</span>}
           </div>
-          <div style={{fontSize:10.5,color:C.gray,marginTop:3}}>Prüft nur die Schreibweise gegen die INPUT-Liste des Dictionaries — ändert keine Auswahl. Die Liste wirkt erst beim DataPrep-Lauf und sperrt unten die betroffenen Checkboxen.</div>
+          <div style={{fontSize:10.5,color:C.textMuted,marginTop:3,maxWidth:820,lineHeight:1.5}}>Prüft nur die Schreibweise gegen die INPUT-Liste des Dictionaries — ändert keine Auswahl. Die Liste wirkt erst beim DataPrep-Lauf und sperrt unten die betroffenen Checkboxen.</div>
         </div>
         {applyError && <Info type="error">{applyError}</Info>}
       </Sec>
@@ -1407,12 +1432,12 @@ const PDataPrep = ({dp,setDp,cfg,setCfg,setPg,onDpDone}) => {
         {!simCols && <Info type="warn">Erst oben unter „Pflicht-Spalten" auf „Spalten erkennen" klicken, dann kannst du hier Features auswählen und Datentypen anpassen.</Info>}
         {simCols && (<>
           <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:8}}>
-            <span style={{fontSize:13,fontWeight:600,color:C.dark}}>{selectedCount} / {totalAvail} Features ({numCount} num, {catCount} cat)</span>
+            <span style={{fontSize:13.5,fontWeight:700,color:C.dark}}>{selectedCount} / {totalAvail} Features ({numCount} num, {catCount} cat)</span>
             <div style={{display:"flex",gap:6,alignItems:"center"}}>
               <input value={featureFilter} onChange={e=>setFeatureFilter(e.target.value)}
                 placeholder="Suchen …" spellCheck={false}
                 style={{fontSize:12,padding:"4px 10px",border:"1px solid #d8cfd0",borderRadius:6,width:170,fontFamily:"inherit"}}/>
-              {featureFilter && <span style={{fontSize:11,color:C.gray,whiteSpace:"nowrap"}}>{simCols.filter(c=>c.toUpperCase().includes(featureFilter.toUpperCase())).length} Treffer</span>}
+              {featureFilter && <span style={{fontSize:11,color:C.textMuted,whiteSpace:"nowrap"}}>{simCols.filter(c=>c.toUpperCase().includes(featureFilter.toUpperCase())).length} Treffer</span>}
               {featureFilter && <Btn small secondary onClick={()=>setFeatureFilter("")}>✕</Btn>}
               <Btn small secondary onClick={()=>selectAll(true)}>Alle</Btn>
               <Btn small secondary onClick={()=>selectAll(false)}>Keine</Btn>
@@ -1474,11 +1499,11 @@ const PDataPrep = ({dp,setDp,cfg,setCfg,setPg,onDpDone}) => {
         {(() => {
           const active = dp.dtFeatures||false;
           return (
-            <div onClick={()=>setDp(prev=>({...prev,dtFeatures:!prev.dtFeatures}))} style={{display:"flex",gap:12,alignItems:"flex-start",padding:"14px 16px",borderRadius:10,border:active?"1.5px solid "+C.ruby:"1.5px solid "+C.border,background:active?C.rose:"#fff",cursor:"pointer",transition:"all 0.15s",userSelect:"none"}}>
-              <input type="checkbox" checked={active} readOnly style={{accentColor:C.ruby,marginTop:2,pointerEvents:"none"}}/>
+            <div onClick={()=>setDp(prev=>({...prev,dtFeatures:!prev.dtFeatures}))} style={{display:"flex",gap:14,alignItems:"flex-start",padding:"15px 18px",borderRadius:12,border:active?"2px solid "+C.ruby:"1.5px solid "+C.border,borderLeft:active?"5px solid "+C.ruby:"5px solid #d9d9d9",background:active?"#FDF7F7":"#fff",cursor:"pointer",transition:"all 0.15s",userSelect:"none"}}>
+              <Switch on={active}/>
               <div>
-                <div style={{fontSize:13,fontWeight:600,color:active?C.dark:C.text,marginBottom:4}}>Datetime-Features extrahieren</div>
-                <div style={{fontSize:11,color:C.textMuted,lineHeight:1.45}}>Erkennt Datums-/Zeitspalten und extrahiert numerische Features. Die eine Entscheidung: Was ist beim Scoring bekannt? <b>Volle Zyklik</b> (API-Ausspielung oder keine) = Monat, Wochentag, Wochenende, Uhrzeit als Modell-Features. <b>Träge Kalenderposition</b> (Batch) = nur Monat/Quartal. Jahr/Quartal/Kohorte entstehen immer zusätzlich als Benchmark-Segmente für die Analyse — nie als Modell-Feature. Standard: <b>aus</b>. Rohe Zeitspalten werden immer verworfen — unbehandelt können sie die Strecke stören.</div>
+                <div style={{fontSize:13.5,fontWeight:700,color:active?C.dark:C.text,marginBottom:4}}>Datetime-Features extrahieren</div>
+                <div style={{fontSize:11,color:C.textMuted,lineHeight:1.45,maxWidth:860}}>Erkennt Datums-/Zeitspalten und extrahiert numerische Features. Die eine Entscheidung: Was ist beim Scoring bekannt? <b>Volle Zyklik</b> (API-Ausspielung oder keine) = Monat, Wochentag, Wochenende, Uhrzeit als Modell-Features. <b>Träge Kalenderposition</b> (Batch) = nur Monat/Quartal. Jahr/Quartal/Kohorte entstehen immer zusätzlich als Benchmark-Segmente für die Analyse — nie als Modell-Feature. Standard: <b>aus</b>. Rohe Zeitspalten werden immer verworfen — unbehandelt können sie die Strecke stören.</div>
               </div>
             </div>
           );
@@ -1513,9 +1538,9 @@ const PDataPrep = ({dp,setDp,cfg,setCfg,setPg,onDpDone}) => {
             setDtAddText("");
           };
           const mode = dp.dtScoringMode==="batch" ? "batch" : "api";
-          return (<>
+          return (<div style={{marginTop:12,marginLeft:6,paddingLeft:16,borderLeft:"3px solid #E8D5D7"}}>
             <div style={{marginTop:14}}>
-              <div style={{fontSize:12,fontWeight:600,textTransform:"uppercase",letterSpacing:".5px",color:"#999",marginBottom:8}}>Welche Zeitspalten zählen dazu?</div>
+              <SubHead>Welche Zeitspalten zählen dazu?</SubHead>
               {!dp.detectedCols && rows.length===0 && <Info type="info">Nach <strong>„Spalten erkennen“</strong> (oben unter Pflicht-Spalten) erscheinen erkannte Zeitspalten hier als Liste zum Anhaken. String-Datumsspalten (z. B. aus CSV) sind so nicht erkennbar — unten über <strong>+</strong> von Hand ergänzen.</Info>}
               {dp.detectedCols && rows.length===0 && <Info type="info">Keine datetime-Spalten in den Dateien erkannt. String-Datumsspalten (z. B. aus CSV) sind so nicht erkennbar — unten über <strong>+</strong> von Hand ergänzen, das Backend parst sie beim Lauf.</Info>}
               {rows.length>0 && <div style={{border:"1px solid #ede6e7",borderRadius:8,overflow:"hidden"}}>
@@ -1532,7 +1557,7 @@ const PDataPrep = ({dp,setDp,cfg,setCfg,setPg,onDpDone}) => {
                         </div>
                       </div>
                       <span style={{fontSize:12.5,fontFamily:MONO,color:on?"#333":"#999"}}>{c}</span>
-                      <span style={{fontSize:10.5,color:manual?"#6366f1":"#bbb"}}>{manual?"manuell":"erkannt"}</span>
+                      <span style={{fontSize:10.5,color:manual?"#A8802A":"#bbb"}}>{manual?"manuell":"erkannt"}</span>
                       <span>{manual && <button onClick={()=>removeExtra(c)} title="Entfernen" style={{border:"none",background:"transparent",color:"#999",cursor:"pointer",fontSize:13,lineHeight:1}}>✕</button>}</span>
                     </div>
                   );
@@ -1542,10 +1567,10 @@ const PDataPrep = ({dp,setDp,cfg,setCfg,setPg,onDpDone}) => {
                 <input value={dtAddText} onChange={e=>setDtAddText(e.target.value)} onKeyDown={e=>{if(e.key==="Enter")addExtra();}} placeholder="Weitere Zeitspalte, z. B. String-Datum aus CSV" style={{flex:1,padding:"6px 10px",border:"1px solid "+C.border,borderRadius:6,fontSize:12,fontFamily:MONO}}/>
                 <Btn small secondary onClick={addExtra}>+ Hinzufügen</Btn>
               </div>
-              <div style={{fontSize:10.5,color:C.gray,marginTop:6}}>Angehakte Spalten gehen in die Extraktion, nicht angehakte werden verworfen — rohe Zeitstempel sind für die Modelle unbrauchbar. In der Feature-Auswahl oben abgewählte Zeitspalten erscheinen hier nicht mehr. Die Erkennung sieht nur echte datetime-Spalten; String-Datumsspalten aus CSV über <strong>+</strong> ergänzen, das Backend parst sie beim Lauf.</div>
+              <div style={{fontSize:10.5,color:C.textMuted,marginTop:6,maxWidth:820,lineHeight:1.5}}>Angehakte Spalten gehen in die Extraktion, nicht angehakte werden verworfen — rohe Zeitstempel sind für die Modelle unbrauchbar. In der Feature-Auswahl oben abgewählte Zeitspalten erscheinen hier nicht mehr. Die Erkennung sieht nur echte datetime-Spalten; String-Datumsspalten aus CSV über <strong>+</strong> ergänzen, das Backend parst sie beim Lauf.</div>
             </div>
             <div style={{marginTop:16}}>
-              <div style={{fontSize:12,fontWeight:600,textTransform:"uppercase",letterSpacing:".5px",color:"#999",marginBottom:8}}>Was ist beim Scoring bekannt? — gilt für alle Zeitspalten</div>
+              <SubHead hint="Gilt für alle Zeitspalten.">Was ist beim Scoring bekannt?</SubHead>
               <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
                 {[
                   {k:"api", label:"Volle Zyklik — API-Ausspielung oder keine", desc:"Score entsteht im Moment des Besuchs (API) — oder das Modell wird gar nicht ausgespielt (reine Analyse): In beiden Fällen ist alles über das Ereignis bekannt. Modell-Features: _MONTH, _DAY_OF_WEEK, _IS_WEEKEND, _HOUR_OF_DAY (bei echten Uhrzeiten) — die CATE-Learner können Zeit-Heterogenität selbst entdecken."},
@@ -1553,7 +1578,7 @@ const PDataPrep = ({dp,setDp,cfg,setCfg,setPg,onDpDone}) => {
                 ].map(o => {
                   const act = mode === o.k;
                   return (
-                    <label key={o.k} onClick={()=>setDp(prev=>({...prev, dtScoringMode:o.k}))} style={{display:"flex",flexDirection:"column",padding:"14px 16px",borderRadius:10,border:act?"1.5px solid "+C.ruby:"1.5px solid "+C.border,background:act?C.rose:"#fff",cursor:"pointer",transition:"all 0.15s"}}>
+                    <label key={o.k} onClick={()=>setDp(prev=>({...prev, dtScoringMode:o.k}))} style={{display:"flex",flexDirection:"column",padding:"14px 16px",borderRadius:10,border:act?"2px solid "+C.ruby:"1.5px solid "+C.border,background:act?C.rose:"#fff",cursor:"pointer",transition:"all 0.15s"}}>
                       <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:6}}>
                         <input type="radio" name="dp_dtRole" checked={act} readOnly style={{accentColor:C.ruby,pointerEvents:"none"}}/>
                         <span style={{fontSize:13,fontWeight:600,color:act?C.dark:C.text}}>{o.label}</span>
@@ -1563,12 +1588,12 @@ const PDataPrep = ({dp,setDp,cfg,setCfg,setPg,onDpDone}) => {
                   );
                 })}
               </div>
-              <div style={{fontSize:10.5,color:C.gray,marginTop:8}}>Zusätzlich entstehen immer <code>_YEAR</code>/<code>_QUARTER</code>/<code>_YEAR_MONTH</code> als Benchmark-Segmente in analysis_columns.parquet (Effekt je Kohorte/Zeitscheibe; ohne Doppelanlage zu den Modell-Features) — nie als Modell-Feature: absolute Zeit ist beim Scoring out-of-range und in gepoolten Wellen ein Treatment-Proxy.</div>
+              <div style={{fontSize:10.5,color:C.textMuted,marginTop:8,maxWidth:820,lineHeight:1.5}}>Zusätzlich entstehen immer <code>_YEAR</code>/<code>_QUARTER</code>/<code>_YEAR_MONTH</code> als Benchmark-Segmente in analysis_columns.parquet (Effekt je Kohorte/Zeitscheibe; ohne Doppelanlage zu den Modell-Features) — nie als Modell-Feature: absolute Zeit ist beim Scoring out-of-range und in gepoolten Wellen ein Treatment-Proxy.</div>
               {mode==="batch" && <Info type="info"><strong>Batch-Ausspielung:</strong> Das Produktions-Set ist auf die träge Kalenderposition beschränkt (_MONTH, _QUARTER). Uhrzeit und Wochentag des künftigen Besuchs sind beim wöchentlichen Batch-Lauf unbekannt und werden bewusst nicht abgeleitet — wer sie nutzen will, braucht die API-Ausspielung (Score im Moment des Besuchs).</Info>}
             </div>
-          </>);
+            <Info type="info"><strong>Verhalten:</strong> Zeitzonen-bewusste Spalten werden vor der Extraktion nach Europe/Berlin konvertiert (Web-Tracking liefert oft UTC — ohne Konvertierung wären Uhrzeit und Wochenende verschoben). Die erzeugten Produktions-Features werden automatisch als Features aufgenommen (auch bei Feature-Dictionary/manueller Auswahl) und sind über die Use-Case-Ausschlüsse abwählbar.</Info>
+          </div>);
         })()}
-        {dp.dtFeatures && <Info type="info"><strong>Verhalten:</strong> Zeitzonen-bewusste Spalten werden vor der Extraktion nach Europe/Berlin konvertiert (Web-Tracking liefert oft UTC — ohne Konvertierung wären Uhrzeit und Wochenende verschoben). Die erzeugten Produktions-Features werden automatisch als Features aufgenommen (auch bei Feature-Dictionary/manueller Auswahl) und sind über die Use-Case-Ausschlüsse abwählbar.</Info>}
       </Sec>
 
       <Sec title="Regionaldaten anspielen — KGS8 / PLZ (optional)" accent="#6366f1">
@@ -1580,20 +1605,22 @@ const PDataPrep = ({dp,setDp,cfg,setCfg,setPg,onDpDone}) => {
               const keys = [prev.kgs8Col||"KGS8", prev.plzCol||"PLZ"];
               return on ? {...prev, geoEnrich:true, kgs8Enrich:true, plzEnrich:true, featureSelection:_geoSel(prev, keys, false)}
                         : {...prev, geoEnrich:false, kgs8Enrich:false, plzEnrich:false, featureSelection:_geoSel(prev, keys, true)};
-            })} style={{display:"flex",gap:12,alignItems:"flex-start",padding:"14px 16px",borderRadius:10,border:open?"1.5px solid "+C.ruby:"1.5px solid "+C.border,background:open?C.rose:"#fff",cursor:"pointer",transition:"all 0.15s",userSelect:"none"}}>
-              <input type="checkbox" checked={open} readOnly style={{accentColor:C.ruby,marginTop:2,pointerEvents:"none"}}/>
+            })} style={{display:"flex",gap:14,alignItems:"flex-start",padding:"15px 18px",borderRadius:12,border:open?"2px solid "+C.ruby:"1.5px solid "+C.border,borderLeft:open?"5px solid "+C.ruby:"5px solid #d9d9d9",background:open?"#FDF7F7":"#fff",cursor:"pointer",transition:"all 0.15s",userSelect:"none"}}>
+              <Switch on={open}/>
               <div>
-                <div style={{fontSize:13,fontWeight:600,color:open?C.dark:C.text,marginBottom:4}}>Regionaldaten anspielen</div>
-                <div style={{fontSize:11,color:C.textMuted,lineHeight:1.45}}>Spielt Regional-Features aus den festen Nexiga-Referenzdatensätzen an jedes Sample an — auf KGS8- und/oder PLZ-Ebene; sind beide aktiv, gewinnt pro Sample die genauere Ebene (Stadt → PLZ, Land → KGS8). Standard: <b>aus</b>. Beim Aktivieren sind beide Ebenen mit den Nexiga-Standardpfaden vorbelegt — die Details klappen unten auf.</div>
+                <div style={{fontSize:13.5,fontWeight:700,color:open?C.dark:C.text,marginBottom:4}}>Regionaldaten anspielen</div>
+                <div style={{fontSize:11,color:C.textMuted,lineHeight:1.45,maxWidth:860}}>Spielt Regional-Features aus den festen Nexiga-Referenzdatensätzen an jedes Sample an — auf KGS8- und/oder PLZ-Ebene; sind beide aktiv, gewinnt pro Sample die genauere Ebene (Stadt → PLZ, Land → KGS8). Standard: <b>aus</b>. Beim Aktivieren sind beide Ebenen mit den Nexiga-Standardpfaden vorbelegt — die Details klappen unten auf.</div>
               </div>
             </div>
           );
         })()}
-        {(dp.geoEnrich || dp.kgs8Enrich || dp.plzEnrich) && (<div style={{marginTop:12}}>
+        {(dp.geoEnrich || dp.kgs8Enrich || dp.plzEnrich) && (<div style={{marginTop:12,marginLeft:6,paddingLeft:16,borderLeft:"3px solid #E8D5D7"}}>
+        <SubHead hint="Sind beide aktiv, gewinnt pro Sample die genauere.">Welche Ebenen?</SubHead>
+        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,alignItems:"stretch"}}>
         {(() => {
           const active = dp.kgs8Enrich||false;
           return (
-            <div onClick={()=>setDp(prev=>({...prev,kgs8Enrich:!prev.kgs8Enrich,featureSelection:_geoSel(prev,[prev.kgs8Col||"KGS8"],prev.kgs8Enrich)}))} style={{display:"flex",gap:12,alignItems:"flex-start",padding:"14px 16px",borderRadius:10,border:active?"1.5px solid "+C.ruby:"1.5px solid "+C.border,background:active?C.rose:"#fff",cursor:"pointer",transition:"all 0.15s",userSelect:"none"}}>
+            <div onClick={()=>setDp(prev=>({...prev,kgs8Enrich:!prev.kgs8Enrich,featureSelection:_geoSel(prev,[prev.kgs8Col||"KGS8"],prev.kgs8Enrich)}))} style={{display:"flex",gap:12,alignItems:"flex-start",padding:"14px 16px",borderRadius:10,border:active?"2px solid "+C.ruby:"1.5px solid "+C.border,background:active?C.rose:"#fff",cursor:"pointer",transition:"all 0.15s",userSelect:"none"}}>
               <input type="checkbox" checked={active} readOnly style={{accentColor:C.ruby,marginTop:2,pointerEvents:"none"}}/>
               <div>
                 <div style={{fontSize:13,fontWeight:600,color:active?C.dark:C.text,marginBottom:4}}>KGS8-Features anspielen</div>
@@ -1602,17 +1629,10 @@ const PDataPrep = ({dp,setDp,cfg,setCfg,setPg,onDpDone}) => {
             </div>
           );
         })()}
-        {dp.kgs8Enrich && <div style={{maxWidth:560,marginTop:12,display:"flex",flexDirection:"column",gap:10}}>
-          <Inp label="Pfad zum KGS8-Datensatz" value={dp.kgs8File||""} onChange={v=>setDp(prev=>({...prev,kgs8File:v}))} placeholder="/domino/edv/pvc-hf1kundehuk/Geodaten/Nexiga/Output/Nexiga_KGS8_2025.parquet" help="Fester Referenzdatensatz: eine Zeile je KGS8 plus die anzuspielenden Feature-Spalten. Format per Dateiendung: .parquet (empfohlen), .csv, .xlsx/.xls, .sas7bdat."/>
-          <Inp label="KGS8-Spalte in den Eingangsdaten" value={dp.kgs8Col||""} onChange={v=>setDp(prev=>({...prev,kgs8Col:v}))} placeholder="KGS8" help="Schlüsselspalte je Sample (case-insensitiv). Beim Aktivieren wird die Schlüsselspalte in der Feature-Auswahl oben automatisch abgewählt (Join-ID) — bewusst wieder anhakbar, wenn sie zusätzlich als Feature dienen soll."/>
-          <Inp label="KGS8-Spalte im Referenzdatensatz" value={dp.kgs8RefCol||""} onChange={v=>setDp(prev=>({...prev,kgs8RefCol:v}))} placeholder="KGS8" help="Nur ausfüllen, falls die Schlüsselspalte im Referenzdatensatz anders heißt als in den Eingangsdaten (im Nexiga-KGS8-Datensatz heißt sie ebenfalls KGS8). Leer lassen = gleicher Name."/>
-        </div>}
-        {dp.kgs8Enrich && !(dp.kgs8File||"").trim() && <Info type="warn"><strong>Pfad fehlt:</strong> Ohne Pfad zum Referenzdatensatz bricht die Datenaufbereitung mit klarer Fehlermeldung ab. Der Haken kann schon jetzt gesetzt bleiben — Pfad eintragen, sobald bekannt.</Info>}
-        {dp.kgs8Enrich && !!(dp.kgs8File||"").trim() && <Info type="info"><strong>KGS8-Anreicherung aktiv:</strong> Schlüssel werden robust normalisiert (String, führende Nullen auf 8 Stellen — klassische Verlustquelle bei CSV/Excel). Die angespielten Spalten entstehen erst beim DataPrep-Lauf und erscheinen deshalb <b>nicht</b> in der Feature-Liste oben — sie werden automatisch als Features aufgenommen (einzelne über die Use-Case-Ausschlüsse abwählbar). Bestehende Spalten werden nie überschrieben; Log und Report zeigen die Trefferquote.</Info>}
         {(() => {
           const active = dp.plzEnrich||false;
           return (
-            <div onClick={()=>setDp(prev=>({...prev,plzEnrich:!prev.plzEnrich,featureSelection:_geoSel(prev,[prev.plzCol||"PLZ"],prev.plzEnrich)}))} style={{display:"flex",gap:12,alignItems:"flex-start",padding:"14px 16px",borderRadius:10,border:active?"1.5px solid "+C.ruby:"1.5px solid "+C.border,background:active?C.rose:"#fff",cursor:"pointer",transition:"all 0.15s",userSelect:"none",marginTop:12}}>
+            <div onClick={()=>setDp(prev=>({...prev,plzEnrich:!prev.plzEnrich,featureSelection:_geoSel(prev,[prev.plzCol||"PLZ"],prev.plzEnrich)}))} style={{display:"flex",gap:12,alignItems:"flex-start",padding:"14px 16px",borderRadius:10,border:active?"2px solid "+C.ruby:"1.5px solid "+C.border,background:active?C.rose:"#fff",cursor:"pointer",transition:"all 0.15s",userSelect:"none"}}>
               <input type="checkbox" checked={active} readOnly style={{accentColor:C.ruby,marginTop:2,pointerEvents:"none"}}/>
               <div>
                 <div style={{fontSize:13,fontWeight:600,color:active?C.dark:C.text,marginBottom:4}}>PLZ-Features anspielen</div>
@@ -1621,12 +1641,28 @@ const PDataPrep = ({dp,setDp,cfg,setCfg,setPg,onDpDone}) => {
             </div>
           );
         })()}
-        {dp.plzEnrich && <div style={{maxWidth:560,marginTop:12,display:"flex",flexDirection:"column",gap:10}}>
+        </div>
+        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,alignItems:"start"}}>
+        <div>
+        {dp.kgs8Enrich && <div style={{marginTop:12,display:"flex",flexDirection:"column",gap:10}}>
+          <Inp label="Pfad zum KGS8-Datensatz" value={dp.kgs8File||""} onChange={v=>setDp(prev=>({...prev,kgs8File:v}))} placeholder="/domino/edv/pvc-hf1kundehuk/Geodaten/Nexiga/Output/Nexiga_KGS8_2025.parquet" help="Fester Referenzdatensatz: eine Zeile je KGS8 plus die anzuspielenden Feature-Spalten. Format per Dateiendung: .parquet (empfohlen), .csv, .xlsx/.xls, .sas7bdat."/>
+          <Inp label="KGS8-Spalte in den Eingangsdaten" value={dp.kgs8Col||""} onChange={v=>setDp(prev=>({...prev,kgs8Col:v}))} placeholder="KGS8" help="Schlüsselspalte je Sample (case-insensitiv). Beim Aktivieren wird die Schlüsselspalte in der Feature-Auswahl oben automatisch abgewählt (Join-ID) — bewusst wieder anhakbar, wenn sie zusätzlich als Feature dienen soll."/>
+          <Inp label="KGS8-Spalte im Referenzdatensatz" value={dp.kgs8RefCol||""} onChange={v=>setDp(prev=>({...prev,kgs8RefCol:v}))} placeholder="KGS8" help="Nur ausfüllen, falls die Schlüsselspalte im Referenzdatensatz anders heißt als in den Eingangsdaten (im Nexiga-KGS8-Datensatz heißt sie ebenfalls KGS8). Leer lassen = gleicher Name."/>
+        </div>}
+        {dp.kgs8Enrich && !(dp.kgs8File||"").trim() && <Info type="warn"><strong>Pfad fehlt:</strong> Ohne Pfad zum Referenzdatensatz bricht die Datenaufbereitung mit klarer Fehlermeldung ab. Der Haken kann schon jetzt gesetzt bleiben — Pfad eintragen, sobald bekannt.</Info>}
+        {dp.kgs8Enrich && !!(dp.kgs8File||"").trim() && <Info type="success"><strong>KGS8-Anreicherung aktiv.</strong> Schlüssel werden robust normalisiert (String, führende Nullen auf 8 Stellen — klassische Verlustquelle bei CSV/Excel).</Info>}
+        </div>
+        <div>
+        {dp.plzEnrich && <div style={{marginTop:12,display:"flex",flexDirection:"column",gap:10}}>
           <Inp label="Pfad zum PLZ-Datensatz" value={dp.plzFile||""} onChange={v=>setDp(prev=>({...prev,plzFile:v}))} placeholder="/domino/edv/pvc-hf1kundehuk/Geodaten/Nexiga/Output/Nexiga_PLZ5_2025.parquet" help="Fester Referenzdatensatz: eine Zeile je PLZ plus die anzuspielenden Feature-Spalten — im Kombi-Betrieb mit KGS8 dieselben Spaltennamen wie dort. Format per Dateiendung: .parquet (empfohlen), .csv, .xlsx/.xls, .sas7bdat."/>
           <Inp label="PLZ-Spalte in den Eingangsdaten" value={dp.plzCol||""} onChange={v=>setDp(prev=>({...prev,plzCol:v}))} placeholder="PLZ1" help="Schlüsselspalte je Sample (case-insensitiv) — in den HUK-Analysedaten üblicherweise PLZ1. Beim Aktivieren wird die Schlüsselspalte in der Feature-Auswahl oben automatisch abgewählt (Join-ID) — bewusst wieder anhakbar."/>
           <Inp label="PLZ-Spalte im Referenzdatensatz" value={dp.plzRefCol||""} onChange={v=>setDp(prev=>({...prev,plzRefCol:v}))} placeholder="PLZ_5" help="Name der Schlüsselspalte im PLZ-Referenzdatensatz, falls abweichend von oben — im Nexiga-PLZ-Datensatz heißt sie PLZ_5. Leer lassen = gleicher Name wie in den Eingangsdaten."/>
         </div>}
         {dp.plzEnrich && !(dp.plzFile||"").trim() && <Info type="warn"><strong>Pfad fehlt:</strong> Ohne Pfad zum PLZ-Referenzdatensatz bricht die Datenaufbereitung mit klarer Fehlermeldung ab. Der Haken kann schon jetzt gesetzt bleiben — Pfad eintragen, sobald bekannt.</Info>}
+        {dp.plzEnrich && !!(dp.plzFile||"").trim() && <Info type="success"><strong>PLZ-Anreicherung aktiv.</strong> Schlüssel werden robust normalisiert (String, führende Nullen auf 5 Stellen — klassische Verlustquelle bei CSV/Excel).</Info>}
+        </div>
+        </div>
+        {((dp.kgs8Enrich && !!(dp.kgs8File||"").trim()) || (dp.plzEnrich && !!(dp.plzFile||"").trim())) && <Info type="info"><strong>So wirkt die Anreicherung:</strong> Die angespielten Spalten entstehen erst beim DataPrep-Lauf und erscheinen deshalb <b>nicht</b> in der Feature-Liste oben — sie werden automatisch als Features aufgenommen (einzelne über die Use-Case-Ausschlüsse abwählbar). Bestehende Spalten werden nie überschrieben; Log und Report zeigen die Trefferquote.</Info>}
         {dp.kgs8Enrich && dp.plzEnrich && <Info type="info"><strong>Beide Ebenen aktiv — genauere Ebene je Sample:</strong> Pro Sample gewinnt die lokal feinere Quelle: PLZ, wenn die Gemeinde des Samples mehr PLZ hat, als seine PLZ Gemeinden überspannt (Stadt-Fall); KGS8 im umgekehrten Fall (Land-Fall); bei 1:1 KGS8. Die Kardinalitäten kommen aus der mitgelieferten PLZ↔KGS8-Zuordnungstabelle (OSM-basiert, rubin/data/geo — Refresh per scripts/build_plz_kgs8_mapping.py; eigener Pfad per YAML geo_mapping_file). Beide Referenzen müssen dieselben Feature-Spalten tragen. Zusätzlich entsteht <code>GEO_SOURCE</code> (plz/kgs8/none) als kategoriales Feature — Stadt/Land-Proxy, über die Use-Case-Ausschlüsse abwählbar. Hat die gewählte Quelle keinen Treffer, greift die andere; Log und Report zeigen die Quellen-Verteilung.</Info>}
         </div>)}
       </Sec>
@@ -1639,7 +1675,7 @@ const PDataPrep = ({dp,setDp,cfg,setCfg,setPg,onDpDone}) => {
           const hasMulti = fileList.length > 1;
           return (<>
 
-          <div style={{fontSize:12,fontWeight:600,textTransform:"uppercase",letterSpacing:".5px",color:"#999",marginBottom:8}}>Datenqualität</div>
+          <SubHead>Datenqualität</SubHead>
           {(() => {
             // NaN-Spalten auf ausgewählte Features filtern (ohne Target, Treatment, Score, deselektierte)
             const sel = dp.featureSelection||{};
@@ -1662,7 +1698,7 @@ const PDataPrep = ({dp,setDp,cfg,setCfg,setPg,onDpDone}) => {
           })()}
 
           <Divider/>
-          <div style={{fontSize:12,fontWeight:600,textTransform:"uppercase",letterSpacing:".5px",color:"#999",marginBottom:8}}>Mehrfach-Samples je Einheit</div>
+          <SubHead>Mehrfach-Samples je Einheit</SubHead>
           {(() => {
             const gcTrim = (dp.groupCol||"").trim();
             const dcTrim = (dp.dedupCol||"").trim();
@@ -1678,7 +1714,7 @@ const PDataPrep = ({dp,setDp,cfg,setCfg,setPg,onDpDone}) => {
                 {opts.map(o => {
                   const active = mode === o.k;
                   return (
-                    <label key={o.k} onClick={()=>setMode(o.k)} style={{display:"flex",flexDirection:"column",padding:"14px 16px",borderRadius:10,border:active?"1.5px solid "+C.ruby:"1.5px solid "+C.border,background:active?C.rose:"#fff",cursor:"pointer",transition:"all 0.15s"}}>
+                    <label key={o.k} onClick={()=>setMode(o.k)} style={{display:"flex",flexDirection:"column",padding:"14px 16px",borderRadius:10,border:active?"2px solid "+C.ruby:"1.5px solid "+C.border,background:active?C.rose:"#fff",cursor:"pointer",transition:"all 0.15s"}}>
                       <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:6}}>
                         <input type="radio" name="dp_multiMode" checked={active} readOnly style={{accentColor:C.ruby,pointerEvents:"none"}}/>
                         <span style={{fontSize:13,fontWeight:600,color:active?C.dark:C.text}}>{o.label}</span>
@@ -1703,11 +1739,11 @@ const PDataPrep = ({dp,setDp,cfg,setCfg,setPg,onDpDone}) => {
 
           {hasMulti && <>
             <Divider/>
-            <div style={{fontSize:12,fontWeight:600,textTransform:"uppercase",letterSpacing:".5px",color:"#999",marginBottom:8}}>Datei-Balance</div>
+            <SubHead>Datei-Balance</SubHead>
             {(() => {
               const active = dp.balanceTreat||false;
               return (
-                <div onClick={()=>setDp(prev=>({...prev,balanceTreat:!prev.balanceTreat}))} style={{display:"flex",gap:12,alignItems:"flex-start",padding:"14px 16px",borderRadius:10,border:active?"1.5px solid "+C.ruby:"1.5px solid "+C.border,background:active?C.rose:"#fff",cursor:"pointer",transition:"all 0.15s",userSelect:"none"}}>
+                <div onClick={()=>setDp(prev=>({...prev,balanceTreat:!prev.balanceTreat}))} style={{display:"flex",gap:12,alignItems:"flex-start",padding:"14px 16px",borderRadius:10,border:active?"2px solid "+C.ruby:"1.5px solid "+C.border,background:active?C.rose:"#fff",cursor:"pointer",transition:"all 0.15s",userSelect:"none"}}>
                   <input type="checkbox" checked={active} readOnly style={{accentColor:C.ruby,marginTop:2,pointerEvents:"none"}}/>
                   <div>
                     <div style={{fontSize:13,fontWeight:600,color:active?C.dark:C.text,marginBottom:4}}>Treatment-Balance über Dateien</div>
@@ -1720,11 +1756,11 @@ const PDataPrep = ({dp,setDp,cfg,setCfg,setPg,onDpDone}) => {
           </>}
 
           <Divider/>
-          <div style={{fontSize:12,fontWeight:600,textTransform:"uppercase",letterSpacing:".5px",color:"#999",marginBottom:8}}>Ausgabe</div>
+          <SubHead>Ausgabe</SubHead>
           <Inp label="Ausgabepfad" value={dp.outputPath||"runs/data"} onChange={v=>setDp(prev=>({...prev,outputPath:v}))} help="Zielordner für X/T/Y.parquet + Preprocessing-Artefakte"/>
 
           {(hasCSV || hasSAS) && <><Divider/>
-          <div style={{fontSize:12,fontWeight:600,textTransform:"uppercase",letterSpacing:".5px",color:"#999",marginBottom:8}}>Dateiformat</div>
+          <SubHead>Dateiformat</SubHead>
           <div style={{display:"flex",gap:14,flexWrap:"wrap"}}>
             {hasCSV && <div style={{width:260}}><Sel label="Trennzeichen (CSV)" options={[",",";","|","\t"]} value={dp.delimiter||","} onChange={v=>setDp(prev=>({...prev,delimiter:v}))}/></div>}
             {hasSAS && <div style={{width:260}}><Sel label="SAS-Encoding" options={["utf-8","latin-1","cp1252","iso-8859-1"]} value={dp.sasEncoding||"utf-8"} onChange={v=>setDp(prev=>({...prev,sasEncoding:v}))} help="Zeichensatz für SAS7BDAT-Dateien"/></div>}
@@ -1743,7 +1779,7 @@ const PDataPrep = ({dp,setDp,cfg,setCfg,setPg,onDpDone}) => {
           const y = buildDataPrepYaml(dp, cfg);
           return (<>
             <div style={{background:"#1e1e2e",borderRadius:10,padding:"16px 20px",fontFamily:MONO,fontSize:11.5,whiteSpace:"pre-wrap",maxHeight:340,overflowY:"auto",lineHeight:1.65,color:"#cdd6f4",boxShadow:"inset 0 2px 8px rgba(0,0,0,0.15)",border:"1px solid #313244"}}>{y}</div>
-            <div style={{marginTop:10,display:"flex",gap:8}}>
+            <div style={{marginTop:14,display:"flex",gap:8}}>
               <Btn small onClick={()=>navigator.clipboard?.writeText(y)}>Kopieren</Btn>
               <Btn small secondary onClick={()=>{const b=new Blob([y],{type:"text/yaml"});const u=URL.createObjectURL(b);const a=document.createElement("a");a.href=u;a.download="config_dataprep.yml";a.click();}}>YAML herunterladen</Btn>
             </div>
@@ -1752,7 +1788,7 @@ const PDataPrep = ({dp,setDp,cfg,setCfg,setPg,onDpDone}) => {
       </Sec>
 
       <Sec title="Datenvorbereitung starten" accent="#D4A853">
-        {!dpRunning && !dpDone && !dpError && <Btn onClick={runDataPrep}>Datenvorbereitung starten</Btn>}
+        {!dpRunning && !dpDone && !dpError && <div style={{display:"flex",gap:10,alignItems:"center",flexWrap:"wrap"}}><Btn onClick={runDataPrep}>Datenvorbereitung starten</Btn><Btn small secondary onClick={()=>setPg("datafiles")}>Überspringen – direkt zu Daten</Btn></div>}
         {dpError && !dpRunning && (
           <>
             <Info type="error"><strong>Datenvorbereitung fehlgeschlagen:</strong> {dpError}</Info>
@@ -1781,7 +1817,7 @@ const PDataPrep = ({dp,setDp,cfg,setCfg,setPg,onDpDone}) => {
             <Btn small secondary onClick={()=>{setDpDone(false);setDpProgress(0)}}>Erneut starten</Btn>
           </div>
         </>)}
-        {!dpRunning && !dpDone && <div style={{marginTop:12}}><Btn small secondary onClick={()=>setPg("datafiles")}>Überspringen – direkt zu Daten</Btn></div>}
+        {!dpRunning && !dpDone && dpError && <div style={{marginTop:12}}><Btn small secondary onClick={()=>setPg("datafiles")}>Überspringen – direkt zu Daten</Btn></div>}
       </Sec>
     </>
   );
@@ -2102,10 +2138,10 @@ const PData = ({cfg,set,setCfg,activeBase,setActiveBase,activeAddons,setActiveAd
   return (
     <>
       {view==="files"&&<Sec title="Evaluationsmodus" accent="#D4A853">
-        <Info>{cfg.dpRunName
+        <Lead>{cfg.dpRunName
           ? "Evaluationsmodus wurde durch DataPrep festgelegt und kann hier nicht geändert werden."
           : "Bestimmt, wie die Modelle nach dem Training evaluiert werden. Bei vorheriger DataPrep wird der Modus automatisch übernommen."
-        }</Info>
+        }</Lead>
         {(()=>{
           const locked = !!cfg.dpRunName;
           const currentMode = cfg.eval_mask_file && cfg.validateOn!=="external" ? "tmes" : cfg.validateOn==="external" ? "external" : "cross";
@@ -2125,10 +2161,10 @@ const PData = ({cfg,set,setCfg,activeBase,setActiveBase,activeAddons,setActiveAd
                     if(dis) return;
                     if(o.k==="cross") set({...cfg, validateOn:"cross", eval_mask_file:""});
                     else if(o.k==="external") set({...cfg, validateOn:"external", eval_mask_file:""});
-                  }} style={{display:"flex",flexDirection:"column",padding:"14px 16px",borderRadius:10,border:active?"1.5px solid #D4A853":"1.5px solid "+C.border,background:active?"#fffbeb":"#fff",cursor:dis?"not-allowed":"pointer",opacity:(!active&&dis)?0.4:1,transition:"all 0.15s"}}>
+                  }} style={{display:"flex",flexDirection:"column",padding:"14px 16px",borderRadius:10,border:active?"2px solid "+C.ruby:"1.5px solid "+C.border,background:active?C.rose:"#fff",cursor:dis?"not-allowed":"pointer",opacity:(!active&&dis)?0.4:1,transition:"all 0.15s"}}>
                     <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:6}}>
-                      <input type="radio" name="eval_mode_files" checked={active} readOnly style={{accentColor:"#D4A853",pointerEvents:"none"}}/>
-                      <span style={{fontSize:13,fontWeight:600,color:active?"#7a5a00":C.dark}}>{o.label}</span>
+                      <input type="radio" name="eval_mode_files" checked={active} readOnly style={{accentColor:C.ruby,pointerEvents:"none"}}/>
+                      <span style={{fontSize:13,fontWeight:600,color:active?C.dark:C.text}}>{o.label}</span>
                       {active && locked && <span style={{fontSize:9,fontWeight:600,color:"#7a5a00",background:"rgba(212,168,83,0.15)",padding:"1px 6px",borderRadius:6}}>DataPrep</span>}
                     </div>
                     <div style={{fontSize:11,color:C.textMuted,lineHeight:1.4}}>{o.desc}</div>
@@ -2136,7 +2172,7 @@ const PData = ({cfg,set,setCfg,activeBase,setActiveBase,activeAddons,setActiveAd
                 );
               })}
             </div>
-            {currentMode==="tmes" && <div style={{fontSize:11,color:"#7a5a00",background:"#fffbeb",padding:"6px 12px",borderRadius:8,marginTop:8,lineHeight:1.4,border:"1px solid #fbbf24"}}><strong>TMES aktiv</strong> (aus DataPrep): Eval-Maske <span style={{fontFamily:MONO,fontSize:10}}>{(Array.isArray(cfg.eval_mask_file)?cfg.eval_mask_file[0]:cfg.eval_mask_file||"").split("/").pop()}</span></div>}
+            {currentMode==="tmes" && <Info type="warn"><strong>TMES aktiv</strong> (aus DataPrep): Eval-Maske <span style={{fontFamily:MONO,fontSize:10}}>{(Array.isArray(cfg.eval_mask_file)?cfg.eval_mask_file[0]:cfg.eval_mask_file||"").split("/").pop()}</span></Info>}
             {!cfg.eval_mask_file && !cfg.dpRunName && <div style={{fontSize:10.5,color:"#6b7280",marginTop:6}}>TMES erfordert DataPrep (Eval-Maske wird dort erzeugt).</div>}
           </>);
         })()}
@@ -2146,7 +2182,7 @@ const PData = ({cfg,set,setCfg,activeBase,setActiveBase,activeAddons,setActiveAd
         <Tabs tabs={["Dateipfade","Datei-Upload"]} active={tab} onSelect={setTab}/>
 
         <Sec title="Trainingsdaten">
-          <Info>Die aufbereiteten Dateien für die Analyse-Pipeline. X (Features), T (Treatment), Y (Outcome) sind Pflicht. S (historischer Score) ist optional für Benchmark-Vergleiche.</Info>
+          <Lead>Die aufbereiteten Dateien für die Analyse-Pipeline. X (Features), T (Treatment), Y (Outcome) sind Pflicht. S (historischer Score) ist optional für Benchmark-Vergleiche.</Lead>
           {tab==="Dateipfade" ? (
             <Row><Col>
               <Inp label="X-Datei (Features)" placeholder="runs/data/X.parquet" value={cfg.x_file} onChange={v=>set({...cfg,x_file:v})}/>
@@ -2187,7 +2223,7 @@ const PData = ({cfg,set,setCfg,activeBase,setActiveBase,activeAddons,setActiveAd
         </Sec>
 
         {cfg.validateOn==="external" && <Sec title="Externe Evaluation" accent="#6366f1">
-          <Info>Separater Holdout-Datensatz. Der Preprocessor wird leakage-frei nur auf den Trainingsdaten gefittet.</Info>
+          <Lead>Separater Holdout-Datensatz. Der Preprocessor wird leakage-frei nur auf den Trainingsdaten gefittet.</Lead>
           {(cfg.eval_x_file && cfg.eval_t_file && cfg.eval_y_file)
             ? <div style={{fontSize:11,color:"#059669",background:"#f0fdf4",padding:"6px 12px",borderRadius:8,marginBottom:10,border:"1px solid #a7f3d0"}}><strong>Bereit</strong> — alle Pflichtdateien gesetzt.</div>
             : <div style={{fontSize:11,color:"#92400e",background:"#fef3c7",padding:"6px 12px",borderRadius:8,marginBottom:10,border:"1px solid #fbbf24"}}><strong>Dateien fehlen</strong> — mindestens X, T und Y benötigt.</div>
@@ -2213,10 +2249,10 @@ const PData = ({cfg,set,setCfg,activeBase,setActiveBase,activeAddons,setActiveAd
                 return (
                   <div key={f.key}
                     onClick={()=>{const inp=document.createElement("input");inp.type="file";inp.accept=".csv,.parquet,.sas7bdat";inp.onchange=e=>uploadEval(e.target.files?.[0]);inp.click()}}
-                    style={{border:"1.5px solid "+(cfg[f.key]?"#86efac":"#c4b5fd"),borderRadius:10,padding:"20px 16px",textAlign:"center",background:cfg[f.key]?"#f0fdf4":"#f5f3ff",cursor:"pointer",transition:"all 0.15s"}}
-                    onMouseEnter={e=>{e.currentTarget.style.borderColor="#6366f1";e.currentTarget.style.background="#ede9fe"}}
-                    onMouseLeave={e=>{e.currentTarget.style.borderColor=cfg[f.key]?"#86efac":"#c4b5fd";e.currentTarget.style.background=cfg[f.key]?"#f0fdf4":"#f5f3ff"}}>
-                    <div style={{fontWeight:600,color:cfg[f.key]?"#059669":"#6366f1",fontSize:12.5}}>{cfg[f.key] ? "✓ "+cfg[f.key].split("/").pop() : f.label}</div>
+                    style={{border:"1.5px solid "+(cfg[f.key]?"#86efac":"#d4b5b8"),borderRadius:10,padding:"20px 16px",textAlign:"center",background:cfg[f.key]?"#f0fdf4":"#faf8f8",cursor:"pointer",transition:"all 0.15s"}}
+                    onMouseEnter={e=>{e.currentTarget.style.borderColor="#D4A853";e.currentTarget.style.background="#fffbeb"}}
+                    onMouseLeave={e=>{e.currentTarget.style.borderColor=cfg[f.key]?"#86efac":"#d4b5b8";e.currentTarget.style.background=cfg[f.key]?"#f0fdf4":"#faf8f8"}}>
+                    <div style={{fontWeight:600,color:cfg[f.key]?"#059669":"#6B0D15",fontSize:12.5}}>{cfg[f.key] ? "✓ "+cfg[f.key].split("/").pop() : f.label}</div>
                     <div style={{fontSize:10.5,color:"#999",marginTop:3}}>{cfg[f.key] ? "Klicken zum Ersetzen" : "Klicken zum Hochladen"}</div>
                   </div>
                 );
@@ -2226,7 +2262,7 @@ const PData = ({cfg,set,setCfg,activeBase,setActiveBase,activeAddons,setActiveAd
         </Sec>}
 
         {cfg.s_file && <Sec title="Benchmark (optional)">
-          <Info>Modelle werden gegen den historischen Score aus <code style={{background:"#f5f0f0",padding:"1px 5px",borderRadius:3,fontSize:11}}>{cfg.s_file.split("/").pop()}</code> verglichen. Läuft automatisch bei gesetzter S-Datei.</Info>
+          <Lead>Modelle werden gegen den historischen Score aus <code style={{background:"#f5f0f0",padding:"1px 5px",borderRadius:3,fontSize:11}}>{cfg.s_file.split("/").pop()}</code> verglichen. Läuft automatisch bei gesetzter S-Datei.</Lead>
           <Row>
             <Col><Inp label="Score-Name" value={cfg.histScoreName||"historical_score"} onChange={v=>set({...cfg,histScoreName:v})} help="Bezeichnung im Report"/></Col>
             <Col><Inp label="Score-Spalte" value={cfg.histScoreCol||"S"} onChange={v=>set({...cfg,histScoreCol:v})} help="Spaltenname in der S-Datei"/></Col>
@@ -2281,7 +2317,7 @@ const PData = ({cfg,set,setCfg,activeBase,setActiveBase,activeAddons,setActiveAd
       </Sec>}
 
       {view==="template"&&<Sec title="Treatment-Typ">
-        <Info>Grundlegende Entscheidung: Binary Treatment (T in {"{0,1}"}) oder Multi-Treatment (T in {"{0,1,...,K-1}"}). Bestimmt, welche Modelle und Metriken verfügbar sind.</Info>
+        <Lead>Grundlegende Entscheidung: Binary Treatment (T in {"{0,1}"}) oder Multi-Treatment (T in {"{0,1,...,K-1}"}). Bestimmt, welche Modelle und Metriken verfügbar sind.</Lead>
         <div style={{display:"flex",gap:10,marginTop:10}}>
           {[{k:"binary",l:"Binary Treatment",d:"T in {0,1} – 8 Modelle + Ensemble verfügbar"},{k:"multi",l:"Multi-Treatment",d:"T in {0,...,K-1} – 3 Modelle: ParamDML, DRLearner, CausalForestDML"}].map(o => {
             const active = tt === o.k;
@@ -2304,7 +2340,7 @@ const PData = ({cfg,set,setCfg,activeBase,setActiveBase,activeAddons,setActiveAd
       </Sec>}
 
       {view==="template"&&<Sec title="Studientyp">
-        <Info>Grundlegende Entscheidung: randomisiertes Experiment (RCT) oder Beobachtungsdaten? Bestimmt, welche Modelle gegen Confounding abgesichert sind.</Info>
+        <Lead>Grundlegende Entscheidung: randomisiertes Experiment (RCT) oder Beobachtungsdaten? Bestimmt, welche Modelle gegen Confounding abgesichert sind.</Lead>
         <div style={{display:"flex",gap:10,marginTop:10}}>
           {[{k:"rct",l:"RCT (randomisiert)",d:"Treatment zufällig zugewiesen – alle Modelle valide"},{k:"observational",l:"Beobachtungsdaten",d:"Confounding möglich – nur DR/DML-Modelle empfohlen"}].map(o => {
             const active = (cfg.studyType||"rct") === o.k;
@@ -2331,7 +2367,7 @@ const PData = ({cfg,set,setCfg,activeBase,setActiveBase,activeAddons,setActiveAd
       {view==="template"&&<PModelsOnly cfg={cfg} set={set}/>}
 
       {view==="template"&&<Sec title="Pipeline-Optionen">
-        <Info>Optionale Funktionen, die die Analyse erweitern. Mehrfachauswahl möglich — jede Option ist unabhängig aktivierbar.</Info>
+        <Lead>Optionale Funktionen, die die Analyse erweitern. Mehrfachauswahl möglich — jede Option ist unabhängig aktivierbar.</Lead>
         {(() => {
           const R1_tuning = () => {
             const c="#9B111E",bg="#fef9f9",bd="#e8b4b8",abg="#fce8ea";
@@ -2367,14 +2403,14 @@ const PData = ({cfg,set,setCfg,activeBase,setActiveBase,activeAddons,setActiveAd
             return (
               <div style={{background:bg,borderRadius:12,padding:"14px 16px",border:`1.5px solid ${someOn?c:bd}`}}>
                 <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:12}}>
-                  <div style={{fontSize:11,fontWeight:700,textTransform:"uppercase",letterSpacing:".5px",color:c}}>Tuning</div>
+                  <div style={{fontSize:13.5,fontWeight:700,letterSpacing:0.1,color:c}}>Tuning</div>
                   <button onClick={toggleAllStd} style={{fontSize:10,color:c,background:"transparent",border:`1px solid ${c}`,borderRadius:6,padding:"2px 8px",cursor:"pointer",fontWeight:600,opacity:0.8}}>{allStd?"Alle ab":"Alle an"}</button>
                 </div>
                 {subgroups.map(sg => {
                   const items = ADDON_PRESETS.filter(p=>p.group===sg.group);
                   return (
                     <div key={sg.group} style={{marginBottom:10}}>
-                      <div style={{fontSize:10.5,fontWeight:600,color:"#666",marginBottom:5,letterSpacing:0.3}}>{sg.label}</div>
+                      <div style={{fontSize:12,fontWeight:600,color:C.text,marginBottom:5,letterSpacing:0.1}}>{sg.label}</div>
                       <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:8}}>
                         {items.map(p => {
                           const on = activeAddons.has(p.key);
@@ -2439,7 +2475,7 @@ const PData = ({cfg,set,setCfg,activeBase,setActiveBase,activeAddons,setActiveAd
             return (
               <div key={group} style={{background:bg,borderRadius:12,padding:"14px 16px",border:`1.5px solid ${someOn?c:bd}`}}>
                 <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:10}}>
-                  <div style={{fontSize:11,fontWeight:700,textTransform:"uppercase",letterSpacing:".5px",color:c}}>{label}</div>
+                  <div style={{fontSize:13.5,fontWeight:700,letterSpacing:0.1,color:c}}>{label}</div>
                   {items.length>1 && <button onClick={toggleAll} style={{fontSize:10,color:c,background:"transparent",border:`1px solid ${c}`,borderRadius:6,padding:"2px 8px",cursor:"pointer",fontWeight:600,opacity:0.8}}>{allOn?"Alle ab":"Alle an"}</button>}
                 </div>
                 <div style={{display:"grid",gridTemplateColumns:items.length===1?"1fr":"1fr 1fr",gap:8}}>
@@ -2507,7 +2543,7 @@ const PConfig = ({cfg,set}) => {
   useEffect(() => { fetch("./api/work-dir").then(r=>r.json()).then(d=>setWorkDirInfo(d)).catch(()=>{}); }, []);
   return (<>
   <Sec title="Arbeitsverzeichnis">
-    <Info>Alle erzeugten Artefakte landen hier. Konfigurierbar per Env <code style={{fontSize:10,background:C.rose,padding:"1px 6px",borderRadius:4}}>RUBIN_WORK_DIR</code> oder <code style={{fontSize:10,background:C.rose,padding:"1px 6px",borderRadius:4}}>constants.work_dir</code>.</Info>
+    <Lead>Alle erzeugten Artefakte landen hier. Konfigurierbar per Env <code style={{fontSize:10,background:C.rose,padding:"1px 6px",borderRadius:4}}>RUBIN_WORK_DIR</code> oder <code style={{fontSize:10,background:C.rose,padding:"1px 6px",borderRadius:4}}>constants.work_dir</code>.</Lead>
     {workDirInfo ? (<>
     <div style={{background:"#f6f8fa",border:"1px solid "+C.border,borderRadius:8,padding:"10px 14px",fontSize:11,fontFamily:MONO,lineHeight:1.7}}>
       <div><span style={{color:"#57606a",minWidth:80,display:"inline-block"}}>Pfad:</span> <strong style={{color:C.dark}}>{workDirInfo.work_dir}</strong></div>
@@ -2528,7 +2564,7 @@ const PConfig = ({cfg,set}) => {
   </Sec>
 
   <Sec title="Parallelisierung">
-    <Info>Steuert, wie viele CPU-Kerne gleichzeitig genutzt werden. Höhere Level beschleunigen die Pipeline, benötigen aber mehr RAM.</Info>
+    <Lead>Steuert, wie viele CPU-Kerne gleichzeitig genutzt werden. Höhere Level beschleunigen die Pipeline, benötigen aber mehr RAM.</Lead>
     <div style={{display:"grid",gridTemplateColumns:"repeat(4, 1fr)",gap:8}}>
       {[{v:1,l:"Minimal",d:"1 Kern, sequentiell. Sicher, minimaler RAM."},{v:2,l:"Moderat",d:"Alle Kerne pro Fit, Folds sequentiell. Guter Kompromiss."},{v:3,l:"Hoch",d:"Folds und Trials parallel. DRTester reduziert. Mehr RAM."},{v:4,l:"Maximum",d:"Max. Parallelisierung. DRTester nur Champion. Höchster RAM."}].map(o=>{
         const active=(cfg.parallelLevel||3)===o.v;
@@ -2541,7 +2577,7 @@ const PConfig = ({cfg,set}) => {
   </Sec>
 
   <Sec title="Seeds (Reproduzierbarkeit)">
-    <Info>Zwei getrennte Seeds für Training und Tuning verhindern Val-Set-Overfitting. Gleiche Seeds = gleiche Ergebnisse bei identischen Daten.</Info>
+    <Lead>Zwei getrennte Seeds für Training und Tuning verhindern Val-Set-Overfitting. Gleiche Seeds = gleiche Ergebnisse bei identischen Daten.</Lead>
     <Row><Col>
     <div>
       <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:8}}>
@@ -2581,11 +2617,11 @@ const PConfig = ({cfg,set}) => {
   </Sec>
 
 
-  <Sec title="Evaluierungsmodus">
-    <Info>{cfg.dpRunName
+  <Sec title="Evaluationsmodus">
+    <Lead>{cfg.dpRunName
       ? "Evaluationsmodus wurde durch DataPrep festgelegt und kann hier nicht geändert werden."
       : "Bestimmt, wie die Modelle evaluiert werden. Wird bei Nutzung von DataPrep oder Daten automatisch vorbelegt."
-    }</Info>
+    }</Lead>
     {(()=>{
       const locked = !!cfg.dpRunName;
       const modes = [
@@ -2630,7 +2666,7 @@ const PConfig = ({cfg,set}) => {
   </Sec>
 
   <Sec title="Qini-Einordnung (Rauschband & Segment-Benchmark)">
-    <Info>Zwei Referenzpunkte, die jede Qini-Zahl im Report einordnen: Das <b>Rauschband</b> zeigt als graue Zone in den Qini-Plots, welche Werte ein Score ganz ohne Signal erreicht (Permutations-Null auf den Eval-Daten; bei Gruppen-Folds gruppenweise) — Werte innerhalb sind von Zufall nicht unterscheidbar. Der <b>Segment-Benchmark</b> misst, wie viel Qini allein die Kenntnis deklarierter Segmente wert wäre (z. B. einer Missing-Flag oder der Lead-Art): Segment-Effekte werden nur aus Trainingsdaten geschätzt (cross-fitted, Cluster-SEs, Shrinkage) — der ehrliche Deckel, an dem die Modelle zu messen sind.</Info>
+    <Lead>Zwei Referenzpunkte, die jede Qini-Zahl im Report einordnen: Das <b>Rauschband</b> zeigt als graue Zone in den Qini-Plots, welche Werte ein Score ganz ohne Signal erreicht (Permutations-Null auf den Eval-Daten; bei Gruppen-Folds gruppenweise) — Werte innerhalb sind von Zufall nicht unterscheidbar. Der <b>Segment-Benchmark</b> misst, wie viel Qini allein die Kenntnis deklarierter Segmente wert wäre (z. B. einer Missing-Flag oder der Lead-Art): Segment-Effekte werden nur aus Trainingsdaten geschätzt (cross-fitted, Cluster-SEs, Shrinkage) — der ehrliche Deckel, an dem die Modelle zu messen sind.</Lead>
     <Row>
       <Col><Toggle label="Qini-Rauschband" checked={cfg.qiniNoiseBand!==false} onChange={v=>set({...cfg,qiniNoiseBand:v})} help="Permutations-Nullband in Qini-Plots, mlflow (qini_noise_sd) und Report-Einordnung"/></Col>
       <Col><Inp label="Permutationen" type="number" value={cfg.qiniNoisePerms===0?0:(cfg.qiniNoisePerms||200)} onChange={v=>set({...cfg,qiniNoisePerms:v})} help="Anzahl Score-Permutationen für das Band (Default 200)"/></Col>
@@ -2642,14 +2678,14 @@ const PConfig = ({cfg,set}) => {
   </Sec>
 
   <Sec title="Innere Cross-Validation">
-    <Info>{cfg.validateOn === "external"
+    <Lead>{cfg.validateOn === "external"
       ? `Evaluation auf separatem Holdout-Datensatz. Jedes Modell wird EINMAL auf den Trainingsdaten gefittet und direkt auf dem Eval-Set evaluiert — kein äußeres CV. DML/DR-Modelle nutzen intern Cross-Fitting (cv=${cfg.dmlCrossfitFolds||5}) für die Nuisance-Residualisierung.`
       : cfg.eval_mask_file
       ? `TMES: Alle ${cfg.cvSplits||5}-Fold Cross-Predictions werden auf allen Daten berechnet. Evaluation (Metriken, Plots) nur auf dem Mask-Subset. DML/DR-Modelle nutzen intern Cross-Fitting (cv=${cfg.dmlCrossfitFolds||5}).`
       : `Alle Modelle durchlaufen externe ${cfg.cvSplits||5}-Fold Cross-Validation für echte Out-of-Fold CATE-Predictions. DML/DR-Modelle nutzen zusätzlich internes Cross-Fitting (cv=${cfg.dmlCrossfitFolds||5}) für die Nuisance-Residualisierung innerhalb jedes äußeren Folds.`
-    }</Info>
+    }</Lead>
     <Row><Col><Inp label="Innere CV-Folds" type="number" value={cfg.dmlCrossfitFolds||5} onChange={v=>set({...cfg,dmlCrossfitFolds:Number(v)})} help="Gilt für alle internen Cross-Validations: BLT, FMT und DML/DR-Nuisance-Cross-Fitting. Überall StratifiedKFold (shuffle=True) für balancierte Treatment-Gruppen. Default=5."/></Col></Row>
-    {(cfg.dmlCrossfitFolds||5) > 2 && <div style={{fontSize:11,color:"#7a5a00",background:"#fffbeb",padding:"8px 12px",borderRadius:8,marginTop:6,lineHeight:1.5}}>cv={cfg.dmlCrossfitFolds}: Jedes Nuisance-Modell trainiert auf {Math.round((1-1/(cfg.dmlCrossfitFolds||5))*100)}% der Daten (statt 50% bei cv=2). Stabilere Residuals, aber {cfg.dmlCrossfitFolds||5}× statt 2× Nuisance-Fits pro DML/DR-Modell.</div>}
+    {(cfg.dmlCrossfitFolds||5) > 2 && <Info type="warn">cv={cfg.dmlCrossfitFolds}: Jedes Nuisance-Modell trainiert auf {Math.round((1-1/(cfg.dmlCrossfitFolds||5))*100)}% der Daten (statt 50% bei cv=2). Stabilere Residuals, aber {cfg.dmlCrossfitFolds||5}× statt 2× Nuisance-Fits pro DML/DR-Modell.</Info>}
     <Divider/>
     <Toggle label="Monte-Carlo-Iterationen aktivieren" checked={(cfg.mcIters||0)>0} onChange={v=>set({...cfg,mcIters:v?3:null})} help="Wiederholt das interne Cross-Fitting (Nuisance) mehrfach und mittelt die Residuals. Stabilere CATE-Schätzungen, aber proportional längere Laufzeit."/>
     {(cfg.mcIters||0)>0 && <div style={{fontSize:11,color:"#7a5a00",background:"#fffbeb",padding:"8px 12px",borderRadius:8,marginTop:6,lineHeight:1.5}}>Cross-Fitting wird <strong>{cfg.mcIters}x</strong> wiederholt. Interne Fits pro DML/DR-Fold: ({cfg.dmlCrossfitFolds||5} Folds x 2 Nuisance + 1 Final) x {cfg.mcIters} mc = <strong>{((((cfg.dmlCrossfitFolds||5))*2+1)*(cfg.mcIters||1))}</strong> Nuisance-Fits. {cfg.validateOn === "external" ? `Evaluation auf separatem Holdout — kein äußeres CV, jedes Modell wird einmal auf Trainingsdaten gefittet.` : `Zusätzlich ${cfg.cvSplits||5} äußere CV-Folds für OOF-CATE-Predictions.${cfg.eval_mask_file ? " TMES: Metriken nur auf Mask-Subset." : ""}`}</div>}
@@ -2660,7 +2696,7 @@ const PConfig = ({cfg,set}) => {
   </Sec>
 
   <Sec title="Tuning-Regularisierung" accent="#9B111E">
-    <Info>Steuert, wie aggressiv Overfitting beim Tuning bestraft wird. Die BLT-Penalty wirkt <strong>ausschließlich auf Meta-Learner</strong> (S-/T-/X-Learner), die ohne internes Cross-Fitting direkt den CATE bilden; <strong>DML/DR-Nuisances werden nie bestraft</strong> (Cross-Fitting + Orthogonalität fangen deren Overfitting bereits ab — unabhängig von dieser Einstellung). Die Presets setzen eine milde Meta-Learner-BLT-Penalty plus eine Penalty auf der CATE-Finalstufe (FMT/CFT). „Stark" erhöht die Penaltys (BLT 0.2→0.3, FMT/CFT 0.2→0.35), nicht die Toleranz (relativ 20% BLT / 10% Final).</Info>
+    <Lead>Steuert, wie aggressiv Overfitting beim Tuning bestraft wird. Die BLT-Penalty wirkt <strong>ausschließlich auf Meta-Learner</strong> (S-/T-/X-Learner), die ohne internes Cross-Fitting direkt den CATE bilden; <strong>DML/DR-Nuisances werden nie bestraft</strong> (Cross-Fitting + Orthogonalität fangen deren Overfitting bereits ab — unabhängig von dieser Einstellung). Die Presets setzen eine milde Meta-Learner-BLT-Penalty plus eine Penalty auf der CATE-Finalstufe (FMT/CFT). „Stark" erhöht die Penaltys (BLT 0.2→0.3, FMT/CFT 0.2→0.35), nicht die Toleranz (relativ 20% BLT / 10% Final).</Lead>
     {(()=>{
       const REG_PRESETS = [
         {key:"moderate", label:"Moderat", desc:"Milde Penalty: Meta-BLT 20%, Final (FMT/CFT) 20%. Für moderate Stichproben.",
@@ -2685,7 +2721,7 @@ const PConfig = ({cfg,set}) => {
               <label key={r.key} onClick={(e)=>{e.preventDefault();toggleReg(r)}} style={{display:"flex",flexDirection:"column",padding:"12px 14px",borderRadius:10,border:active?"1.5px solid "+C.ruby:"1.5px solid "+C.border,background:active?"rgba(155,17,30,0.03)":"#fff",cursor:"pointer",transition:"all 0.15s"}}>
                 <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:6}}>
                   <input type="checkbox" checked={active} readOnly style={{accentColor:C.ruby,pointerEvents:"none"}}/>
-                  <span style={{fontSize:13,fontWeight:600,color:C.dark}}>{r.label}</span>
+                  <span style={{fontSize:13.5,fontWeight:700,color:C.dark}}>{r.label}</span>
                 </div>
                 <div style={{fontSize:11,color:C.textMuted,lineHeight:1.4}}>{r.desc}</div>
               </label>
@@ -2701,11 +2737,11 @@ const PConfig = ({cfg,set}) => {
   </Sec>
 
   <Sec title="Feature-Selektion" accent="#0d9488">
-    <Info>Reduziert die Feature-Matrix auf die relevantesten Spalten. Der Prozess läuft in drei Stufen: (1) Korrelationsfilter entfernt redundante Features, (2) Importance-Berechnung pro Methode, (3) Top-N pro Methode per Union zusammenführen und auf das exakte Feature-Budget bringen — bei Überschreitung per Konsens-Rang kappen, bei Unterschreitung (durch Überschneidungen zwischen Methoden) mit den global bestbewerteten Features auffüllen.</Info>
+    <Lead>Reduziert die Feature-Matrix auf die relevantesten Spalten. Der Prozess läuft in drei Stufen: (1) Korrelationsfilter entfernt redundante Features, (2) Importance-Berechnung pro Methode, (3) Top-N pro Methode per Union zusammenführen und auf das exakte Feature-Budget bringen — bei Überschreitung per Konsens-Rang kappen, bei Unterschreitung (durch Überschneidungen zwischen Methoden) mit den global bestbewerteten Features auffüllen.</Lead>
     <Toggle label="Feature-Selektion aktivieren" checked={cfg.fsEnabled} onChange={v=>set({...cfg,fsEnabled:v,fsMethods:v?["catboost_importance","causal_forest"]:(cfg.fsMethods||["catboost_importance"])})}/>
     {cfg.fsEnabled&&<>
       <Divider/>
-      <div style={{fontSize:13,fontWeight:600,color:C.dark,marginBottom:10}}>Importance-Methoden</div>
+      <div style={{fontSize:13.5,fontWeight:700,color:C.dark,marginBottom:10}}>Importance-Methoden</div>
       <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:10}}>
         {[
           {m:"catboost_importance",label:"CatBoost Gain",desc:"Outcome-Regressor mit nativen kat. Splits. Misst prädiktive Feature-Relevanz für Y."},
@@ -2726,7 +2762,7 @@ const PConfig = ({cfg,set}) => {
         })}
       </div>
       <Divider/>
-      <div style={{fontSize:13,fontWeight:600,color:C.dark,marginBottom:10}}>Feature-Budget</div>
+      <div style={{fontSize:13.5,fontWeight:700,color:C.dark,marginBottom:10}}>Feature-Budget</div>
       <Inp label="Ziel-Feature-Anzahl" type="number" value={cfg.fsMaxFeatures||77} onChange={v=>set({...cfg,fsMaxFeatures:Number(v)})} help={`Exakte Anzahl Features nach Selektion: das Ergebnis enthält genau ${cfg.fsMaxFeatures||77} Features (sofern nach dem Korrelationsfilter genügend vorhanden sind, sonst alle verbleibenden). Bei ${(cfg.fsMethods||["catboost_importance"]).length} Methode(n) liefert jede ihre Top-${Math.ceil((cfg.fsMaxFeatures||77)/Math.max(1,(cfg.fsMethods||["catboost_importance"]).length))} (garantierte Repräsentation); die Restmenge wird per Konsens-Rang aufgefüllt bzw. gekappt.`}/>
       {(()=>{
         const nM = (cfg.fsMethods||["catboost_importance"]).length;
@@ -2740,7 +2776,7 @@ const PConfig = ({cfg,set}) => {
         </div>;
       })()}
       <Divider/>
-      <div style={{fontSize:13,fontWeight:600,color:C.dark,marginBottom:10}}>Korrelationsfilter</div>
+      <div style={{fontSize:13.5,fontWeight:700,color:C.dark,marginBottom:10}}>Korrelationsfilter</div>
       <Sld label="Korrelations-Schwelle" min={0.5} max={1} step={0.05} value={cfg.fsCorrThresh||0.9} onChange={v=>set({...cfg,fsCorrThresh:v})} help="Schwellwert für |r|. Feature-Paare mit höherer Korrelation werden reduziert — das weniger wichtige Feature wird entfernt."/>
       <Inp label="Immer behalten (optional)" value={listText(cfg.fsAlwaysKeep)} onChange={v=>set({...cfg,fsAlwaysKeep:v})} placeholder="NEUKUNDE_FLAG, ..." help="Schutzliste: Diese Features entfernt die Selektion NIE — weder der Korrelationsfilter (sie gewinnen jede Paar-Entscheidung) noch das Feature-Budget. Für Features mit fachlich bekannter kausaler Rolle, die datengetrieben strukturell unterbewertet werden. Typischer Fall: eine binäre Missing-Flag (z. B. Neukunden-Kennzeichen) — bei NaN-Imputation mit 'max' duplizieren die Punktmassen der imputierten Spalten ihre Information, die Flag verliert Importance UND die Korrelations-Keeper-Wahl. Komma-getrennt, Groß-/Kleinschreibung egal."/>
       <div style={{fontSize:11,color:C.textSec,background:"#f9fafb",padding:"8px 12px",borderRadius:8,marginTop:6,lineHeight:1.5,border:"1px solid #e5e7eb"}}>
@@ -2751,7 +2787,7 @@ const PConfig = ({cfg,set}) => {
 
 
   <Sec title="Performance">
-    <Info>Optionale Maßnahmen zur Reduktion von Laufzeit und Speicherverbrauch.</Info>
+    <Lead>Optionale Maßnahmen zur Reduktion von Laufzeit und Speicherverbrauch.</Lead>
     <Row>
       <Col>
         <Toggle label="Downsampling" checked={cfg.downsample} onChange={v=>set({...cfg,downsample:v})} help="Reduziert den Datensatz vor dem Training"/>
@@ -2764,7 +2800,7 @@ const PConfig = ({cfg,set}) => {
   </Sec>
 
   <Sec title="Ausgabe">
-    <Info>Ergebnisse werden automatisch in <strong>MLflow</strong> geloggt (Metriken, Cross-Predictions, Plots, Report).</Info>
+    <Lead>Ergebnisse werden automatisch in <strong>MLflow</strong> geloggt (Metriken, Cross-Predictions, Plots, Report).</Lead>
     <Expander title="Erweiterte Ausgabe-Einstellungen">
       <Row>
         <Col><Inp label="Zusätzlicher Ausgabeordner (optional)" placeholder="" value={cfg.outputDir} onChange={v=>set({...cfg,outputDir:v})} help="Kopiert Report, Metriken und Predictions zusätzlich in diesen Ordner (neben MLflow). Leer = nur MLflow."/></Col>
@@ -3059,7 +3095,7 @@ const PModelsOnly = ({cfg,set}) => {
       const vis = grp.models.filter(({m}) => allModels.includes(m));
       if(!vis.length) return null;
       return (<div key={grp.label} style={{marginBottom:14}}>
-        <div style={{fontSize:10.5,fontWeight:700,textTransform:"uppercase",letterSpacing:".5px",color:grp.color,marginBottom:8}}>{grp.label}</div>
+        <SubHead color={grp.color==="#D4A853"?"#8a6d1b":grp.color}>{grp.label}</SubHead>
         <div style={{display:"grid",gridTemplateColumns:vis.length===2?"1fr 1fr":"1fr 1fr 1fr",gap:8}}>
           {vis.map(({m,d}) => {
             const ok=av.includes(m), on=(cfg.models||[]).includes(m)&&ok;
@@ -3109,12 +3145,12 @@ const PModels = ({cfg,set,sp,setSp,spFmt,setSpFmt,dataStats,sysInfo}) => {
               </button>
             );
           })}
-        </div>{_isBoth && <div style={{background:"#fff8e7",border:"1px solid #e8d49c",borderRadius:10,padding:"12px 16px",marginTop:12,fontSize:12,color:C.textSec,lineHeight:1.55}}><strong style={{color:"#7a5a00"}}>So funktioniert &quot;CatBoost &amp; LGBM&quot;:</strong> Dieser Modus entscheidet sich erst <strong>während des Tunings</strong> pro Task (model_y, model_t, model_final, ...) zwischen LightGBM und CatBoost. Das Tuning lernt, welcher Learner für die jeweilige Rolle besser abschneidet — am Ende kann model_y z.B. CatBoost nutzen und model_t LightGBM. Die Trial-Zahl wird dabei automatisch verdoppelt, damit beide Learner-Familien gleich viel Budget bekommen. <strong>Hinweis:</strong> Der Modus benötigt aktives Tuning. Ohne Tuning gibt es keine Entscheidungsgrundlage — dann wird CatBoost (globaler Default) verwendet.</div>}</Sec><Sec title="Base-Learner-Tuning" accent="#C4343F"><Info>Optimiert die Nuisance-Modelle (Outcome, Propensity) via Optuna. Die getunten Parameter werden automatisch an FMT, CFT und Training weitergereicht.</Info><Row><Col><Toggle label="Base-Learner-Tuning aktivieren" checked={cfg.tuningEnabled} onChange={v=>set({...cfg,tuningEnabled:v})}/></Col><Col><Toggle label="Single-Fold-Tuning" checked={cfg.tuningSingleFold||false} onChange={v=>set({...cfg,tuningSingleFold:v})} help="Bewertet jeden Trial auf 1 statt K Folds — schneller, aber verrauschtere Log-Loss/MSE-Schätzung."/></Col></Row>{_isBoth && !cfg.tuningEnabled && <div style={{fontSize:11.5,color:"#7a2e0e",background:"#fef2f2",padding:"10px 14px",borderRadius:8,border:"1px solid #e8b4b8",lineHeight:1.5,marginTop:8}}><strong>⚠ Hinweis:</strong> Im Modus &quot;CatBoost &amp; LGBM&quot; entscheidet Optuna pro Task, welcher Learner besser performt — dafür muss Tuning aktiv sein. Ohne Tuning kann keine Learner-Auswahl stattfinden, und es wird ausschließlich <strong>CatBoost</strong> als Fallback verwendet. Empfehlung: Tuning aktivieren, oder oben direkt den gewünschten Learner wählen.</div>}{!cfg.tuningEnabled && <><Divider/><div style={{display:"flex",alignItems:"center",gap:10,marginBottom:12,flexWrap:"wrap"}}><span style={{fontSize:13,fontWeight:600,color:C.dark}}>Base-Learner-Hyperparameter</span><span style={{fontSize:10,background:"#FDF2F3",color:"#9B111E",padding:"3px 12px",borderRadius:12,border:"1px solid #e8b4b8",fontWeight:600,letterSpacing:0.2}}>Direkt verwendet</span></div><Info>Tuning ist deaktiviert. Diese Parameter werden direkt für alle Base-Learner-Modelle verwendet (Outcome, Propensity, CATE-Hilfsmodelle).</Info>{_isBoth ? (<>
+        </div>{_isBoth && <div style={{background:"#fff8e7",border:"1px solid #e8d49c",borderRadius:10,padding:"12px 16px",marginTop:12,fontSize:12,color:C.textSec,lineHeight:1.55}}><strong style={{color:"#7a5a00"}}>So funktioniert &quot;CatBoost &amp; LGBM&quot;:</strong> Dieser Modus entscheidet sich erst <strong>während des Tunings</strong> pro Task (model_y, model_t, model_final, ...) zwischen LightGBM und CatBoost. Das Tuning lernt, welcher Learner für die jeweilige Rolle besser abschneidet — am Ende kann model_y z.B. CatBoost nutzen und model_t LightGBM. Die Trial-Zahl wird dabei automatisch verdoppelt, damit beide Learner-Familien gleich viel Budget bekommen. <strong>Hinweis:</strong> Der Modus benötigt aktives Tuning. Ohne Tuning gibt es keine Entscheidungsgrundlage — dann wird CatBoost (globaler Default) verwendet.</div>}</Sec><Sec title="Base-Learner-Tuning" accent="#C4343F"><Lead>Optimiert die Nuisance-Modelle (Outcome, Propensity) via Optuna. Die getunten Parameter werden automatisch an FMT, CFT und Training weitergereicht.</Lead><Row><Col><Toggle label="Base-Learner-Tuning aktivieren" checked={cfg.tuningEnabled} onChange={v=>set({...cfg,tuningEnabled:v})}/></Col><Col><Toggle label="Single-Fold-Tuning" checked={cfg.tuningSingleFold||false} onChange={v=>set({...cfg,tuningSingleFold:v})} help="Bewertet jeden Trial auf 1 statt K Folds — schneller, aber verrauschtere Log-Loss/MSE-Schätzung."/></Col></Row>{_isBoth && !cfg.tuningEnabled && <div style={{fontSize:11.5,color:"#7a2e0e",background:"#fef2f2",padding:"10px 14px",borderRadius:8,border:"1px solid #e8b4b8",lineHeight:1.5,marginTop:8}}><strong>⚠ Hinweis:</strong> Im Modus &quot;CatBoost &amp; LGBM&quot; entscheidet Optuna pro Task, welcher Learner besser performt — dafür muss Tuning aktiv sein. Ohne Tuning kann keine Learner-Auswahl stattfinden, und es wird ausschließlich <strong>CatBoost</strong> als Fallback verwendet. Empfehlung: Tuning aktivieren, oder oben direkt den gewünschten Learner wählen.</div>}{!cfg.tuningEnabled && <><Divider/><div style={{display:"flex",alignItems:"center",gap:10,marginBottom:12,flexWrap:"wrap"}}><span style={{fontSize:13.5,fontWeight:700,color:C.dark}}>Base-Learner-Hyperparameter</span><span style={{fontSize:10,background:"#FDF2F3",color:"#9B111E",padding:"3px 12px",borderRadius:12,border:"1px solid #e8b4b8",fontWeight:600,letterSpacing:0.2}}>Direkt verwendet</span></div><Info>Tuning ist deaktiviert. Diese Parameter werden direkt für alle Base-Learner-Modelle verwendet (Outcome, Propensity, CATE-Hilfsmodelle).</Info>{_isBoth ? (<>
 <div style={{fontSize:12,fontWeight:600,color:C.dark,marginBottom:6,marginTop:4}}>CatBoost-Parameter</div>
 <FixedParamsEditor params={(cfg.blFixed||{}).catboost||{}} defaults={CB_DEFAULTS} onChange={v=>set({...cfg,blFixed:{...(cfg.blFixed||{}),catboost:v}})} label="CatBoost Hyperparameter (Fixed)"/>
 <div style={{fontSize:12,fontWeight:600,color:C.dark,marginBottom:6,marginTop:14}}>LightGBM-Parameter</div>
 <FixedParamsEditor params={(cfg.blFixed||{}).lgbm||{}} defaults={LGBM_DEFAULTS} onChange={v=>set({...cfg,blFixed:{...(cfg.blFixed||{}),lgbm:v}})} label="LightGBM Hyperparameter (Fixed)"/>
-</>) : (<FixedParamsEditor params={cfg.blFixed||{}} defaults={(cfg.baseLearner||"catboost")==="catboost"?CB_DEFAULTS:LGBM_DEFAULTS} onChange={v=>set({...cfg,blFixed:v})} label="Hyperparameter (Fixed)"/>)}</>}{cfg.tuningEnabled&&<><Divider/><div style={{fontSize:13,fontWeight:600,color:C.dark,marginBottom:8}}>Tuning-Plan</div><TuningPlanPreview models={(cfg.tuningModels||[]).length>0?cfg.tuningModels:cfg.models} trials={cfg.tuningTrials||50} cv={cfg.tuningSingleFold?1:(cfg.dmlCrossfitFolds||5)} outerCv={cfg.cvSplits||5} innerCv={cfg.dmlCrossfitFolds||5} isBoth={_isBoth} isRct={(cfg.studyType||"rct")==="rct"}/><Divider/><div style={{fontSize:13,fontWeight:600,color:"#6B0D15",marginBottom:8}}>Modelle für BL-Tuning</div><Info>Standardmäßig werden alle ausgewählten Modelle getuned. Hier kann das Tuning auf bestimmte Modelle eingeschränkt werden — nicht ausgewählte Modelle nutzen die festen Hyperparameter (fixed_params).</Info><div style={{display:"flex",flexWrap:"wrap",gap:10,marginBottom:14}}>{(cfg.models||[]).map(m=>{const active=(cfg.tuningModels||[]).length===0||(cfg.tuningModels||[]).includes(m);return(<label key={m} style={{display:"inline-flex",alignItems:"center",gap:6,padding:"6px 14px",borderRadius:8,border:active?"1.5px solid #C4343F":"1.5px solid "+C.border,background:active?"#FDF2F3":"#fff",cursor:"pointer",fontSize:12.5,fontWeight:active?600:400,transition:"all 0.15s"}}><input type="checkbox" checked={active} style={{accentColor:"#C4343F"}} onChange={e=>{const cur=cfg.tuningModels||[];if(cur.length===0){const s=new Set((cfg.models||[]).filter(x=>x!==m));if(s.size>0)set({...cfg,tuningModels:[...s]})}else{const s=new Set(cur);e.target.checked?s.add(m):s.delete(m);if(s.size===0)return;set({...cfg,tuningModels:s.size===(cfg.models||[]).length?[]:[...s]})}}}/>{m}</label>)})}</div>{(cfg.tuningModels||[]).length>0 && <div style={{fontSize:11,color:C.textMuted,background:C.rose,padding:"6px 12px",borderRadius:8,marginBottom:10,lineHeight:1.4}}>Eingeschränkt: Nur <strong style={{color:C.ruby}}>{(cfg.tuningModels||[]).join(", ")}</strong> werden getuned. Alle anderen nutzen fixed_params.</div>}<Divider/>{(()=>{
+</>) : (<FixedParamsEditor params={cfg.blFixed||{}} defaults={(cfg.baseLearner||"catboost")==="catboost"?CB_DEFAULTS:LGBM_DEFAULTS} onChange={v=>set({...cfg,blFixed:v})} label="Hyperparameter (Fixed)"/>)}</>}{cfg.tuningEnabled&&<><Divider/><SubHead>Tuning-Plan</SubHead><TuningPlanPreview models={(cfg.tuningModels||[]).length>0?cfg.tuningModels:cfg.models} trials={cfg.tuningTrials||50} cv={cfg.tuningSingleFold?1:(cfg.dmlCrossfitFolds||5)} outerCv={cfg.cvSplits||5} innerCv={cfg.dmlCrossfitFolds||5} isBoth={_isBoth} isRct={(cfg.studyType||"rct")==="rct"}/><Divider/><div style={{fontSize:13,fontWeight:600,color:"#6B0D15",marginBottom:8}}>Modelle für BL-Tuning</div><Info>Standardmäßig werden alle ausgewählten Modelle getuned. Hier kann das Tuning auf bestimmte Modelle eingeschränkt werden — nicht ausgewählte Modelle nutzen die festen Hyperparameter (fixed_params).</Info><div style={{display:"flex",flexWrap:"wrap",gap:10,marginBottom:14}}>{(cfg.models||[]).map(m=>{const active=(cfg.tuningModels||[]).length===0||(cfg.tuningModels||[]).includes(m);return(<label key={m} style={{display:"inline-flex",alignItems:"center",gap:6,padding:"6px 14px",borderRadius:8,border:active?"1.5px solid #C4343F":"1.5px solid "+C.border,background:active?"#FDF2F3":"#fff",cursor:"pointer",fontSize:12.5,fontWeight:active?600:400,transition:"all 0.15s"}}><input type="checkbox" checked={active} style={{accentColor:"#C4343F"}} onChange={e=>{const cur=cfg.tuningModels||[];if(cur.length===0){const s=new Set((cfg.models||[]).filter(x=>x!==m));if(s.size>0)set({...cfg,tuningModels:[...s]})}else{const s=new Set(cur);e.target.checked?s.add(m):s.delete(m);if(s.size===0)return;set({...cfg,tuningModels:s.size===(cfg.models||[]).length?[]:[...s]})}}}/>{m}</label>)})}</div>{(cfg.tuningModels||[]).length>0 && <div style={{fontSize:11,color:C.textMuted,background:C.rose,padding:"6px 12px",borderRadius:8,marginBottom:10,lineHeight:1.4}}>Eingeschränkt: Nur <strong style={{color:C.ruby}}>{(cfg.tuningModels||[]).join(", ")}</strong> werden getuned. Alle anderen nutzen fixed_params.</div>}<Divider/>{(()=>{
 const nCores = sysInfo?.cpu?.cores || 0;
 const pl = cfg.parallelLevel||3;
 const rawPar = nCores ? Math.max(1, Math.floor(nCores / 4)) : 0;
@@ -3126,7 +3162,7 @@ const waveColor = waves < 3 ? "#dc2626" : waves < 5 ? "#d97706" : "#059669";
 const waveBoost = computeWaveBoost(nCores);
 const setByWaves = (w) => set({...cfg, tuningTrials: Math.max(par||5, (par||5) * wavesEffective(w, nCores))});
 return (<>
-<div style={{fontSize:13,fontWeight:600,color:C.dark,marginBottom:8}}>Tuning-Intensität</div>
+<SubHead>Tuning-Intensität</SubHead>
 {par > 0 ? (<>
   <div style={{display:"flex",gap:8,marginBottom:8}}>
     {[{w:3,l:"Schnell",d:"Grenzwertig, aber schnell"},{w:5,l:"Standard",d:"Solide TPE-Exploration"},{w:12,l:"Gründlich",d:"Hohe Suchqualität"}].map(p => {
@@ -3160,12 +3196,12 @@ return (<>
 </>) : (<SSEditor bl={cfg.baseLearner||"catboost"} sp={sp} setSp={setSp} accent="#C4343F"/>)}<Expander title="Base-Learner-Defaults (Fixed)" accent="#C4343F"><div style={{fontSize:11,color:"#6b7280",lineHeight:1.5,marginBottom:10}}>Startpunkte für nicht-getunte Rollen und Default-Werte für Parameter außerhalb des Suchraums.</div>{_isBoth ? (<>
 <FixedParamsEditor params={(cfg.blFixed||{}).catboost||{}} defaults={CB_DEFAULTS} onChange={v=>set({...cfg,blFixed:{...(cfg.blFixed||{}),catboost:v}})} label="CatBoost"/>
 <FixedParamsEditor params={(cfg.blFixed||{}).lgbm||{}} defaults={LGBM_DEFAULTS} onChange={v=>set({...cfg,blFixed:{...(cfg.blFixed||{}),lgbm:v}})} label="LightGBM"/>
-</>) : (<FixedParamsEditor params={cfg.blFixed||{}} defaults={(cfg.baseLearner||"catboost")==="catboost"?CB_DEFAULTS:LGBM_DEFAULTS} onChange={v=>set({...cfg,blFixed:v})} label="Hyperparameter"/>)}</Expander><Expander title="Erweiterte Tuning-Einstellungen"><div style={{fontSize:11,color:C.textSec,background:"#f9fafb",padding:"6px 10px",borderRadius:8,marginBottom:10,lineHeight:1.4,border:"1px solid #e5e7eb"}}><strong>Metriken (fest):</strong> Log-Loss (Klassifikation) und neg. MSE (Regression) — messen Kalibrierung für unverzerrte CATE-Schätzungen.</div><Row><Col><Inp label="Timeout (Sek., 0=unbegrenzt)" type="number" value={cfg.tuningTimeout||0} onChange={v=>set({...cfg,tuningTimeout:Number(v)})} help="Zeitlimit pro Study in Sekunden"/></Col></Row><Divider/><div style={{fontSize:13,fontWeight:600,color:C.dark,marginBottom:6}}>Overfit-Penalty (nur Meta-Learner)</div>
-{(()=>{const p=cfg.overfitPenalty||0,t=cfg.overfitTolerance===undefined?0.2:cfg.overfitTolerance;const lbl=p===0?"Aus":(p===0.2&&t===0.2)?"Moderat":(p===0.3&&t===0.2)?"Stark":"Benutzerdefiniert";const clr=p===0?"#059669":"#d97706";return <div style={{fontSize:11,color:clr,background:p===0?"#f0fdf4":"#fffbeb",padding:"6px 12px",borderRadius:8,marginBottom:8,border:`1px solid ${clr}33`}}><strong>Aktuelle Einstellung: {lbl}</strong>{p>0&&` (Penalty ${p}, Tol. ${t})`} — global steuerbar unter Pipeline-Optionen → Tuning-Regularisierung.</div>;})()}<div style={{fontSize:11,color:C.textSec,lineHeight:1.5,marginBottom:10}}>Bestraft Hyperparameter-Konfigurationen mit großem Train-Val-Gap. Wirkt <strong>nur auf Meta-Learner</strong> (S-/T-/X-Learner), die ohne internes Cross-Fitting direkt den CATE bilden — dort ist sie der primäre Overfitting-Hebel. <strong>DML/DR-Nuisances werden nie bestraft</strong> (Cross-Fitting + Orthogonalität fangen deren Overfitting ab, Bach et al. 2024) — dieser Regler hat auf sie keinen Effekt. Die Tolerance ist relativ: 0.2 = 20% Gap wird toleriert.</div><Row><Col><Sld label="Penalty-Faktor" min={0} max={1} step={0.05} value={cfg.overfitPenalty||0} onChange={v=>set({...cfg,overfitPenalty:v})} help="Stärke der Bestrafung der Meta-Learner-Base-Models (S/T/X). Default 0. DML/DR-Nuisances bleiben unberührt (nie bestraft)."/></Col><Col><Sld label="Toleranz (Gap-Schwelle)" min={0} max={0.3} step={0.01} value={cfg.overfitTolerance===undefined?0.2:cfg.overfitTolerance} onChange={v=>set({...cfg,overfitTolerance:v})} help="Relativer Gap-Schwellwert: 0.2 = 20% des Score-Betrags. Greift nur für Meta-Learner."/></Col></Row>{(cfg.overfitPenalty||0)>0 && <div style={{fontSize:11,color:C.ruby,background:C.rose,padding:"8px 12px",borderRadius:8,marginTop:6,lineHeight:1.4,border:"1px solid "+C.border}}><strong>Aktiv (nur Meta-Learner):</strong> Penalty={cfg.overfitPenalty}, Toleranz={cfg.overfitTolerance===undefined?0.2:cfg.overfitTolerance}. Relative Tolerance: {(cfg.overfitTolerance===undefined?20:Math.round(cfg.overfitTolerance*100))}% Gap toleriert. DML/DR-Nuisances bleiben unbestraft.</div>}{_isBoth && (cfg.tuningTimeout||0)>0 && <Info type="warn">Timeout wird bei „CatBoost &amp; LGBM" automatisch ignoriert, damit beide Learner gleich viele Trials durchlaufen (LGBM ist langsamer). Steuerung erfolgt über Trials.</Info>}</Expander></>}</Sec><Sec title="Final-Model-Tuning" accent="#D4A853"><Info>Optimiert das CATE-Effektmodell (model_final) via Optuna. Bewertung per Scorer (auto = Qini bei RCT, R-Score bei Beobachtungsdaten; bei Multi-Treatment immer R-Score).</Info><Row><Col><Toggle label="Final-Model-Tuning aktivieren" checked={cfg.fmtEnabled} onChange={v=>{const u={fmtEnabled:v};if(v&&(cfg.fmtModels||[]).length===0){u.fmtModels=(cfg.models||[]).filter(m=>["NonParamDML","DRLearner"].includes(m));}set({...cfg,...u});}}/></Col><Col><Toggle label="Single-Fold-Tuning" checked={cfg.fmtSingleFold||false} onChange={v=>set({...cfg,fmtSingleFold:v})} help="Bewertet jeden Trial auf 1 statt K OOF-Folds — schneller, aber verrauschtere Score-Schätzung."/></Col></Row>{cfg.fmtEnabled&&<><Row><Col><div style={{fontSize:12,fontWeight:500,color:C.text,marginBottom:4}}>Scorer</div><select value={cfg.fmtScorer||"auto"} onChange={e=>{const v=e.target.value;set({...cfg,fmtScorer:v,cfScorer:v});}} style={{width:"100%",padding:"7px 10px",borderRadius:8,border:"1px solid "+C.border,fontSize:12.5,background:"#fff"}}><option value="auto">{cfg.treatmentType==="multi"?"auto (R-Score — bei Multi-Treatment immer)":"auto (Qini bei RCT, R-Score bei Beobachtungsdaten)"}</option><option value="qini" disabled={cfg.treatmentType==="multi"}>Qini — optimiert Ranking-Qualität (OOF-aggregiert){cfg.treatmentType==="multi"?" — nicht bei Multi-Treatment (binär-only)":""}</option><option value="rscore">R-Score — optimiert CATE-Genauigkeit (EconML RScorer)</option><option value="qini_argmax">{cfg.treatmentType==="multi"?"Argmax-Qini — Ranking über alle Arme (Personen-Priorisierung)":"Argmax-Qini — bei Binary identisch zu Qini (relevant für Multi-Treatment)"}</option></select><div style={{fontSize:10.5,color:C.textSec,marginTop:3}}>Qini: Direkt auf der Uplift-Metrik tunen (kein Pruning, robust bei schwachem Signal). R-Score: Pointwise CATE-MSE (Pruning möglich, EconML-Standard). Wird synchron mit CFT gesetzt.{cfg.treatmentType==="multi"?" Bei Multi-Treatment: R-Score (Default, bewertet die volle Effektfläche) oder Argmax-Qini (rankt alle Personen nach ihrem besten Arm-Effekt — für Priorisierungs-Anwendungen; verrauschteres Signal, da nur Controls + passend behandelte Personen als Evidenz zählen).":""}</div></Col></Row><Divider/><div style={{fontSize:13,fontWeight:600,color:C.dark,marginBottom:8}}>Tuning-Plan</div><FinalTuningPlanPreview models={cfg.models} fmtEnabled={cfg.fmtEnabled} fmtModels={cfg.fmtModels||[]} fmtSingleFold={cfg.fmtSingleFold||false} fmtTrials={cfg.fmtTrials||50} fmtCv={cfg.dmlCrossfitFolds||5} outerCv={cfg.cvSplits||5} mcIters={cfg.mcIters||1} isBoth={_isBoth} fmtScorer={cfg.fmtScorer} studyType={cfg.studyType} isMulti={cfg.treatmentType==="multi"}/><Divider/><div style={{fontSize:13,fontWeight:600,color:C.dark,marginBottom:8}}>Modelle für Final-Tuning</div><Info>Wähle, welche Modelle per OOF-CV optimiert werden. Nicht ausgewählte Modelle verwenden die festen Hyperparameter (unten).</Info><div style={{display:"flex",flexWrap:"wrap",gap:10,marginBottom:14}}>{(cfg.models||[]).filter(m=>["NonParamDML","DRLearner"].includes(m)).map(m=>{const active=(cfg.fmtModels||[]).includes(m);return(<label key={m} style={{display:"inline-flex",alignItems:"center",gap:6,padding:"6px 14px",borderRadius:8,border:active?"1.5px solid #D4A853":"1.5px solid "+C.border,background:active?"#fffbeb":"#fff",cursor:"pointer",fontSize:12.5,fontWeight:active?600:400,transition:"all 0.15s"}}><input type="checkbox" checked={active} style={{accentColor:"#D4A853"}} onChange={e=>{const s=new Set(cfg.fmtModels||[]);e.target.checked?s.add(m):s.delete(m);set({...cfg,fmtModels:[...s]})}}/>{m}</label>)})}{!(cfg.models||[]).some(m=>["NonParamDML","DRLearner"].includes(m))&&<Info type="warn">Keine FMT-fähigen Modelle (NonParamDML/DRLearner) ausgewählt.</Info>}{(cfg.models||[]).some(m=>["NonParamDML","DRLearner"].includes(m)) && (cfg.fmtModels||[]).length===0 && <Info type="warn">Kein Modell für Final-Tuning ausgewählt. Alle verwenden die festen Hyperparameter.</Info>}</div><Divider/>{(()=>{
+</>) : (<FixedParamsEditor params={cfg.blFixed||{}} defaults={(cfg.baseLearner||"catboost")==="catboost"?CB_DEFAULTS:LGBM_DEFAULTS} onChange={v=>set({...cfg,blFixed:v})} label="Hyperparameter"/>)}</Expander><Expander title="Erweiterte Tuning-Einstellungen"><div style={{fontSize:11,color:C.textSec,background:"#f9fafb",padding:"6px 10px",borderRadius:8,marginBottom:10,lineHeight:1.4,border:"1px solid #e5e7eb"}}><strong>Metriken (fest):</strong> Log-Loss (Klassifikation) und neg. MSE (Regression) — messen Kalibrierung für unverzerrte CATE-Schätzungen.</div><Row><Col><Inp label="Timeout (Sek., 0=unbegrenzt)" type="number" value={cfg.tuningTimeout||0} onChange={v=>set({...cfg,tuningTimeout:Number(v)})} help="Zeitlimit pro Study in Sekunden"/></Col></Row><Divider/><div style={{fontSize:13.5,fontWeight:700,color:C.dark,marginBottom:6}}>Overfit-Penalty (nur Meta-Learner)</div>
+{(()=>{const p=cfg.overfitPenalty||0,t=cfg.overfitTolerance===undefined?0.2:cfg.overfitTolerance;const lbl=p===0?"Aus":(p===0.2&&t===0.2)?"Moderat":(p===0.3&&t===0.2)?"Stark":"Benutzerdefiniert";const clr=p===0?"#059669":"#d97706";return <div style={{fontSize:11,color:clr,background:p===0?"#f0fdf4":"#fffbeb",padding:"6px 12px",borderRadius:8,marginBottom:8,border:`1px solid ${clr}33`}}><strong>Aktuelle Einstellung: {lbl}</strong>{p>0&&` (Penalty ${p}, Tol. ${t})`} — global steuerbar unter Pipeline-Optionen → Tuning-Regularisierung.</div>;})()}<div style={{fontSize:11,color:C.textSec,lineHeight:1.5,marginBottom:10}}>Bestraft Hyperparameter-Konfigurationen mit großem Train-Val-Gap. Wirkt <strong>nur auf Meta-Learner</strong> (S-/T-/X-Learner), die ohne internes Cross-Fitting direkt den CATE bilden — dort ist sie der primäre Overfitting-Hebel. <strong>DML/DR-Nuisances werden nie bestraft</strong> (Cross-Fitting + Orthogonalität fangen deren Overfitting ab, Bach et al. 2024) — dieser Regler hat auf sie keinen Effekt. Die Tolerance ist relativ: 0.2 = 20% Gap wird toleriert.</div><Row><Col><Sld label="Penalty-Faktor" min={0} max={1} step={0.05} value={cfg.overfitPenalty||0} onChange={v=>set({...cfg,overfitPenalty:v})} help="Stärke der Bestrafung der Meta-Learner-Base-Models (S/T/X). Default 0. DML/DR-Nuisances bleiben unberührt (nie bestraft)."/></Col><Col><Sld label="Toleranz (Gap-Schwelle)" min={0} max={0.3} step={0.01} value={cfg.overfitTolerance===undefined?0.2:cfg.overfitTolerance} onChange={v=>set({...cfg,overfitTolerance:v})} help="Relativer Gap-Schwellwert: 0.2 = 20% des Score-Betrags. Greift nur für Meta-Learner."/></Col></Row>{(cfg.overfitPenalty||0)>0 && <div style={{fontSize:11,color:C.ruby,background:C.rose,padding:"8px 12px",borderRadius:8,marginTop:6,lineHeight:1.4,border:"1px solid "+C.border}}><strong>Aktiv (nur Meta-Learner):</strong> Penalty={cfg.overfitPenalty}, Toleranz={cfg.overfitTolerance===undefined?0.2:cfg.overfitTolerance}. Relative Tolerance: {(cfg.overfitTolerance===undefined?20:Math.round(cfg.overfitTolerance*100))}% Gap toleriert. DML/DR-Nuisances bleiben unbestraft.</div>}{_isBoth && (cfg.tuningTimeout||0)>0 && <Info type="warn">Timeout wird bei „CatBoost &amp; LGBM" automatisch ignoriert, damit beide Learner gleich viele Trials durchlaufen (LGBM ist langsamer). Steuerung erfolgt über Trials.</Info>}</Expander></>}</Sec><Sec title="Final-Model-Tuning" accent="#D4A853"><Lead>Optimiert das CATE-Effektmodell (model_final) via Optuna. Bewertung per Scorer (auto = Qini bei RCT, R-Score bei Beobachtungsdaten; bei Multi-Treatment immer R-Score).</Lead><Row><Col><Toggle label="Final-Model-Tuning aktivieren" checked={cfg.fmtEnabled} onChange={v=>{const u={fmtEnabled:v};if(v&&(cfg.fmtModels||[]).length===0){u.fmtModels=(cfg.models||[]).filter(m=>["NonParamDML","DRLearner"].includes(m));}set({...cfg,...u});}}/></Col><Col><Toggle label="Single-Fold-Tuning" checked={cfg.fmtSingleFold||false} onChange={v=>set({...cfg,fmtSingleFold:v})} help="Bewertet jeden Trial auf 1 statt K OOF-Folds — schneller, aber verrauschtere Score-Schätzung."/></Col></Row>{cfg.fmtEnabled&&<><Row><Col><div style={{fontSize:12,fontWeight:500,color:C.text,marginBottom:4}}>Scorer</div><select value={cfg.fmtScorer||"auto"} onChange={e=>{const v=e.target.value;set({...cfg,fmtScorer:v,cfScorer:v});}} style={{width:"100%",padding:"7px 10px",borderRadius:8,border:"1px solid "+C.border,fontSize:12.5,background:"#fff"}}><option value="auto">{cfg.treatmentType==="multi"?"auto (R-Score — bei Multi-Treatment immer)":"auto (Qini bei RCT, R-Score bei Beobachtungsdaten)"}</option><option value="qini" disabled={cfg.treatmentType==="multi"}>Qini — optimiert Ranking-Qualität (OOF-aggregiert){cfg.treatmentType==="multi"?" — nicht bei Multi-Treatment (binär-only)":""}</option><option value="rscore">R-Score — optimiert CATE-Genauigkeit (EconML RScorer)</option><option value="qini_argmax">{cfg.treatmentType==="multi"?"Argmax-Qini — Ranking über alle Arme (Personen-Priorisierung)":"Argmax-Qini — bei Binary identisch zu Qini (relevant für Multi-Treatment)"}</option></select><div style={{fontSize:10.5,color:C.textSec,marginTop:3}}>Qini: Direkt auf der Uplift-Metrik tunen (kein Pruning, robust bei schwachem Signal). R-Score: Pointwise CATE-MSE (Pruning möglich, EconML-Standard). Wird synchron mit CFT gesetzt.{cfg.treatmentType==="multi"?" Bei Multi-Treatment: R-Score (Default, bewertet die volle Effektfläche) oder Argmax-Qini (rankt alle Personen nach ihrem besten Arm-Effekt — für Priorisierungs-Anwendungen; verrauschteres Signal, da nur Controls + passend behandelte Personen als Evidenz zählen).":""}</div></Col></Row><Divider/><SubHead>Tuning-Plan</SubHead><FinalTuningPlanPreview models={cfg.models} fmtEnabled={cfg.fmtEnabled} fmtModels={cfg.fmtModels||[]} fmtSingleFold={cfg.fmtSingleFold||false} fmtTrials={cfg.fmtTrials||50} fmtCv={cfg.dmlCrossfitFolds||5} outerCv={cfg.cvSplits||5} mcIters={cfg.mcIters||1} isBoth={_isBoth} fmtScorer={cfg.fmtScorer} studyType={cfg.studyType} isMulti={cfg.treatmentType==="multi"}/><Divider/><SubHead>Modelle für Final-Tuning</SubHead><Info>Wähle, welche Modelle per OOF-CV optimiert werden. Nicht ausgewählte Modelle verwenden die festen Hyperparameter (unten).</Info><div style={{display:"flex",flexWrap:"wrap",gap:10,marginBottom:14}}>{(cfg.models||[]).filter(m=>["NonParamDML","DRLearner"].includes(m)).map(m=>{const active=(cfg.fmtModels||[]).includes(m);return(<label key={m} style={{display:"inline-flex",alignItems:"center",gap:6,padding:"6px 14px",borderRadius:8,border:active?"1.5px solid #D4A853":"1.5px solid "+C.border,background:active?"#fffbeb":"#fff",cursor:"pointer",fontSize:12.5,fontWeight:active?600:400,transition:"all 0.15s"}}><input type="checkbox" checked={active} style={{accentColor:"#D4A853"}} onChange={e=>{const s=new Set(cfg.fmtModels||[]);e.target.checked?s.add(m):s.delete(m);set({...cfg,fmtModels:[...s]})}}/>{m}</label>)})}{!(cfg.models||[]).some(m=>["NonParamDML","DRLearner"].includes(m))&&<Info type="warn">Keine FMT-fähigen Modelle (NonParamDML/DRLearner) ausgewählt.</Info>}{(cfg.models||[]).some(m=>["NonParamDML","DRLearner"].includes(m)) && (cfg.fmtModels||[]).length===0 && <Info type="warn">Kein Modell für Final-Tuning ausgewählt. Alle verwenden die festen Hyperparameter.</Info>}</div><Divider/>{(()=>{
 const trials = cfg.fmtTrials||50;
 const trialColor = trials < 15 ? "#dc2626" : trials < 30 ? "#d97706" : "#059669";
 return (<>
-<div style={{fontSize:13,fontWeight:600,color:C.dark,marginBottom:8}}>Tuning-Intensität</div>
+<SubHead>Tuning-Intensität</SubHead>
 <div style={{display:"flex",gap:8,marginBottom:8}}>
   {[{t:30,l:"Schnell",d:"Grenzwertig, aber schnell"},{t:50,l:"Standard",d:"Solide TPE-Exploration"},{t:100,l:"Gründlich",d:"Hohe Suchqualität"}].map(p => {
     const active = trials === p.t;
@@ -3193,13 +3229,13 @@ return (<>
 </>) : (<SSEditor bl={cfg.baseLearner||"catboost"} sp={spFmt||{lgbm:{},catboost:{}}} setSp={setSpFmt||setSp} fmt accent="#D4A853"/>)}<Expander title="CATE-Modell-Defaults (Fixed)" accent="#D4A853"><div style={{fontSize:11,color:"#6b7280",lineHeight:1.5,marginBottom:10}}>Startpunkte für model_final. Bei aktivem FMT überschreibt Optuna die Parameter innerhalb des Suchraums — hier festgelegte Werte gelten nur für Parameter außerhalb des Suchraums.</div>{_isBoth ? (<>
 <FixedParamsEditor params={(cfg.fmtFixed||{}).catboost||{}} defaults={CB_FINAL_DEFAULTS} onChange={v=>set({...cfg,fmtFixed:{...(cfg.fmtFixed||{}),catboost:v}})} label="CatBoost" accent="#D4A853"/>
 <FixedParamsEditor params={(cfg.fmtFixed||{}).lgbm||{}} defaults={LGBM_FINAL_DEFAULTS} onChange={v=>set({...cfg,fmtFixed:{...(cfg.fmtFixed||{}),lgbm:v}})} label="LightGBM" accent="#D4A853"/>
-</>) : (<FixedParamsEditor params={cfg.fmtFixed||{}} defaults={(cfg.baseLearner||"catboost")==="catboost"?CB_FINAL_DEFAULTS:LGBM_FINAL_DEFAULTS} onChange={v=>set({...cfg,fmtFixed:v})} label="CATE-Parameter" accent="#D4A853"/>)}</Expander><Expander title="Erweiterte Final-Tuning-Einstellungen"><Row><Col><Inp label="Timeout (Sek., 0=unbegrenzt)" type="number" value={cfg.fmtTimeout||0} onChange={v=>set({...cfg,fmtTimeout:Number(v)})} help="Zeitlimit pro Final-Model-Optuna-Study"/></Col></Row>{_isBoth && (cfg.fmtTimeout||0)>0 && <Info type="warn">Timeout wird bei „CatBoost &amp; LGBM" automatisch ignoriert (faire Trial-Allokation).</Info>}<Divider/><div style={{fontSize:13,fontWeight:600,color:C.dark,marginBottom:6}}>Overfit-Penalty (model_final)</div>
-{(()=>{const p=cfg.fmtOverfitPenalty||0,t=cfg.fmtOverfitTolerance===undefined?0.1:cfg.fmtOverfitTolerance;const lbl=p===0?"Aus":p===0.2&&t===0.1?"Moderat":p===0.35&&t===0.1?"Stark":"Benutzerdefiniert";const clr=p===0?"#059669":p<=0.2?"#d97706":"#dc2626";return <div style={{fontSize:11,color:clr,background:p===0?"#f0fdf4":"#fffbeb",padding:"6px 12px",borderRadius:8,marginBottom:8,border:`1px solid ${clr}33`}}><strong>Aktuelle Einstellung: {lbl}</strong>{p>0&&` (Penalty ${p}, Tol. ${t})`} — global steuerbar unter Pipeline-Optionen → Tuning-Regularisierung.</div>;})()}<div style={{fontSize:11,color:C.textSec,lineHeight:1.5,marginBottom:10}}>Bestraft model_final-Konfigurationen, deren Score auf den Trainingsdaten deutlich besser ist als auf der Validierung (OOF). Ein großer Train-Val-Gap bedeutet, dass model_final Rauschen statt echte Heterogenität gelernt hat. Bei 0 (Default) wird nur der OOF-Score optimiert. Tolerance ist strenger als bei BLT (10% statt 20%), weil CATE-Signal schwächer ist als Outcome-Signal.</div><Row><Col><Sld label="Penalty-Faktor" min={0} max={1} step={0.05} value={cfg.fmtOverfitPenalty||0} onChange={v=>set({...cfg,fmtOverfitPenalty:v})} help="Stärke der Bestrafung. 0 = aus, 0.2 = moderat, 0.35 = stark."/></Col><Col><Sld label="Toleranz (Gap-Schwelle)" min={0} max={0.2} step={0.01} value={cfg.fmtOverfitTolerance===undefined?0.1:cfg.fmtOverfitTolerance} onChange={v=>set({...cfg,fmtOverfitTolerance:v})} help="Relativer Gap-Schwellwert: 0.1 = 10% des Score-Betrags. Skalen-sicher (R-Score ist normalisiert)."/></Col></Row>{(cfg.fmtOverfitPenalty||0)>0 && <div style={{fontSize:11,color:"#92400e",background:"#fffbeb",padding:"8px 12px",borderRadius:8,marginTop:6,lineHeight:1.4,border:"1px solid #fbbf24"}}><strong>Aktiv:</strong> Penalty={cfg.fmtOverfitPenalty}, Toleranz={cfg.fmtOverfitTolerance===undefined?0.1:cfg.fmtOverfitTolerance}</div>}</Expander></>}{!cfg.fmtEnabled && (cfg.models||[]).some(m=>["NonParamDML","DRLearner"].includes(m)) && <><Divider/><div style={{display:"flex",alignItems:"center",gap:10,marginBottom:12,flexWrap:"wrap"}}><span style={{fontSize:13,fontWeight:600,color:C.dark}}>Final-Modell-Hyperparameter</span><span style={{fontSize:10,background:"#fffbeb",color:"#7a5a00",padding:"3px 12px",borderRadius:12,border:"1px solid #e8d49c",fontWeight:600,letterSpacing:0.2}}>Direkt verwendet</span></div><Info>Final-Model-Tuning ist deaktiviert. Diese Parameter werden direkt für das CATE-Effektmodell (model_final) von NonParamDML und DRLearner verwendet.</Info>{_isBoth ? (<>
+</>) : (<FixedParamsEditor params={cfg.fmtFixed||{}} defaults={(cfg.baseLearner||"catboost")==="catboost"?CB_FINAL_DEFAULTS:LGBM_FINAL_DEFAULTS} onChange={v=>set({...cfg,fmtFixed:v})} label="CATE-Parameter" accent="#D4A853"/>)}</Expander><Expander title="Erweiterte Final-Tuning-Einstellungen"><Row><Col><Inp label="Timeout (Sek., 0=unbegrenzt)" type="number" value={cfg.fmtTimeout||0} onChange={v=>set({...cfg,fmtTimeout:Number(v)})} help="Zeitlimit pro Final-Model-Optuna-Study"/></Col></Row>{_isBoth && (cfg.fmtTimeout||0)>0 && <Info type="warn">Timeout wird bei „CatBoost &amp; LGBM" automatisch ignoriert (faire Trial-Allokation).</Info>}<Divider/><div style={{fontSize:13.5,fontWeight:700,color:C.dark,marginBottom:6}}>Overfit-Penalty (model_final)</div>
+{(()=>{const p=cfg.fmtOverfitPenalty||0,t=cfg.fmtOverfitTolerance===undefined?0.1:cfg.fmtOverfitTolerance;const lbl=p===0?"Aus":p===0.2&&t===0.1?"Moderat":p===0.35&&t===0.1?"Stark":"Benutzerdefiniert";const clr=p===0?"#059669":p<=0.2?"#d97706":"#dc2626";return <div style={{fontSize:11,color:clr,background:p===0?"#f0fdf4":"#fffbeb",padding:"6px 12px",borderRadius:8,marginBottom:8,border:`1px solid ${clr}33`}}><strong>Aktuelle Einstellung: {lbl}</strong>{p>0&&` (Penalty ${p}, Tol. ${t})`} — global steuerbar unter Pipeline-Optionen → Tuning-Regularisierung.</div>;})()}<div style={{fontSize:11,color:C.textSec,lineHeight:1.5,marginBottom:10}}>Bestraft model_final-Konfigurationen, deren Score auf den Trainingsdaten deutlich besser ist als auf der Validierung (OOF). Ein großer Train-Val-Gap bedeutet, dass model_final Rauschen statt echte Heterogenität gelernt hat. Bei 0 (Default) wird nur der OOF-Score optimiert. Tolerance ist strenger als bei BLT (10% statt 20%), weil CATE-Signal schwächer ist als Outcome-Signal.</div><Row><Col><Sld label="Penalty-Faktor" min={0} max={1} step={0.05} value={cfg.fmtOverfitPenalty||0} onChange={v=>set({...cfg,fmtOverfitPenalty:v})} help="Stärke der Bestrafung. 0 = aus, 0.2 = moderat, 0.35 = stark."/></Col><Col><Sld label="Toleranz (Gap-Schwelle)" min={0} max={0.2} step={0.01} value={cfg.fmtOverfitTolerance===undefined?0.1:cfg.fmtOverfitTolerance} onChange={v=>set({...cfg,fmtOverfitTolerance:v})} help="Relativer Gap-Schwellwert: 0.1 = 10% des Score-Betrags. Skalen-sicher (R-Score ist normalisiert)."/></Col></Row>{(cfg.fmtOverfitPenalty||0)>0 && <div style={{fontSize:11,color:"#92400e",background:"#fffbeb",padding:"8px 12px",borderRadius:8,marginTop:6,lineHeight:1.4,border:"1px solid #fbbf24"}}><strong>Aktiv:</strong> Penalty={cfg.fmtOverfitPenalty}, Toleranz={cfg.fmtOverfitTolerance===undefined?0.1:cfg.fmtOverfitTolerance}</div>}</Expander></>}{!cfg.fmtEnabled && (cfg.models||[]).some(m=>["NonParamDML","DRLearner"].includes(m)) && <><Divider/><div style={{display:"flex",alignItems:"center",gap:10,marginBottom:12,flexWrap:"wrap"}}><span style={{fontSize:13.5,fontWeight:700,color:C.dark}}>Final-Modell-Hyperparameter</span><span style={{fontSize:10,background:"#fffbeb",color:"#7a5a00",padding:"3px 12px",borderRadius:12,border:"1px solid #e8d49c",fontWeight:600,letterSpacing:0.2}}>Direkt verwendet</span></div><Info>Final-Model-Tuning ist deaktiviert. Diese Parameter werden direkt für das CATE-Effektmodell (model_final) von NonParamDML und DRLearner verwendet.</Info>{_isBoth ? (<>
 <div style={{fontSize:12,fontWeight:600,color:C.dark,marginBottom:6,marginTop:4}}>CatBoost-Parameter (Final-Modell)</div>
 <FixedParamsEditor params={(cfg.fmtFixed||{}).catboost||{}} defaults={CB_FINAL_DEFAULTS} onChange={v=>set({...cfg,fmtFixed:{...(cfg.fmtFixed||{}),catboost:v}})} label="CatBoost CATE-Parameter (Fixed)" accent="#D4A853"/>
 <div style={{fontSize:12,fontWeight:600,color:C.dark,marginBottom:6,marginTop:14}}>LightGBM-Parameter (Final-Modell)</div>
 <FixedParamsEditor params={(cfg.fmtFixed||{}).lgbm||{}} defaults={LGBM_FINAL_DEFAULTS} onChange={v=>set({...cfg,fmtFixed:{...(cfg.fmtFixed||{}),lgbm:v}})} label="LightGBM CATE-Parameter (Fixed)" accent="#D4A853"/>
-</>) : (<FixedParamsEditor params={cfg.fmtFixed||{}} defaults={(cfg.baseLearner||"catboost")==="catboost"?CB_FINAL_DEFAULTS:LGBM_FINAL_DEFAULTS} onChange={v=>set({...cfg,fmtFixed:v})} label="CATE-Parameter (Fixed)" accent="#D4A853"/>)}</>}</Sec>{((cfg.models||[]).includes("CausalForestDML")||(cfg.models||[]).includes("CausalForest"))&&<Sec title="CausalForest-Tuning" accent="#2d6a4f"><Info>Optimiert 4 kausale Parameter (max_depth, min_weight_fraction_leaf, min_var_fraction_leaf, criterion) via Optuna. Restliche Forest-Parameter auf EconML-Defaults fixiert (n_estimators=100 (Tuning) / 500 (Production), min_samples_leaf=5, max_samples=0.45). Bewertung per QiniScorer (RCT) oder RScorer (obs.), konfigurierbar über Scorer-Auswahl; bei Multi-Treatment immer RScorer. n_estimators=100 beim Tuning, 500 bei Production.</Info><Row><Col><Toggle label="CausalForest-Tuning aktivieren" checked={cfg.cfTune||false} onChange={v=>{const u={cfTune:v};if(v&&(cfg.cfTuneModels||[]).length===0){u.cfTuneModels=(cfg.models||[]).filter(m=>["CausalForestDML","CausalForest"].includes(m));}set({...cfg,...u});}}/></Col><Col><Toggle label="Single-Fold-Tuning" checked={cfg.cfSingleFold||false} onChange={v=>set({...cfg,cfSingleFold:v})} help="Bewertet jeden Trial auf 1 statt K Folds — schneller, aber verrauschtere Score-Schätzung."/></Col></Row>{cfg.cfTune&&<><Row><Col><div style={{fontSize:12,fontWeight:500,color:C.text,marginBottom:4}}>Scorer</div><select value={cfg.cfScorer||"auto"} onChange={e=>{const v=e.target.value;set({...cfg,cfScorer:v,fmtScorer:v});}} style={{width:"100%",padding:"7px 10px",borderRadius:8,border:"1px solid "+C.border,fontSize:12.5,background:"#fff"}}><option value="auto">{cfg.treatmentType==="multi"?"auto (R-Score — bei Multi-Treatment immer)":"auto (Qini bei RCT, R-Score bei Beobachtungsdaten)"}</option><option value="qini" disabled={cfg.treatmentType==="multi"}>Qini — optimiert Ranking-Qualität (OOF-aggregiert){cfg.treatmentType==="multi"?" — nicht bei Multi-Treatment (binär-only)":""}</option><option value="rscore">R-Score — optimiert CATE-Genauigkeit (EconML RScorer)</option><option value="qini_argmax">{cfg.treatmentType==="multi"?"Argmax-Qini — Ranking über alle Arme (Personen-Priorisierung)":"Argmax-Qini — bei Binary identisch zu Qini (relevant für Multi-Treatment)"}</option></select><div style={{fontSize:10.5,color:C.textSec,marginTop:3}}>Qini: Direkt auf der Uplift-Metrik tunen (kein Pruning, robust bei schwachem Signal). R-Score: Pointwise CATE-MSE (Pruning möglich, EconML-Standard). Wird synchron mit FMT gesetzt.{cfg.treatmentType==="multi"?" Bei Multi-Treatment: R-Score (Default, bewertet die volle Effektfläche) oder Argmax-Qini (rankt alle Personen nach ihrem besten Arm-Effekt — für Priorisierungs-Anwendungen; verrauschteres Signal, da nur Controls + passend behandelte Personen als Evidenz zählen).":""}</div></Col></Row><Divider/><div style={{fontSize:13,fontWeight:600,color:C.dark,marginBottom:8}}>Tuning-Plan</div>{(() => {
+</>) : (<FixedParamsEditor params={cfg.fmtFixed||{}} defaults={(cfg.baseLearner||"catboost")==="catboost"?CB_FINAL_DEFAULTS:LGBM_FINAL_DEFAULTS} onChange={v=>set({...cfg,fmtFixed:v})} label="CATE-Parameter (Fixed)" accent="#D4A853"/>)}</>}</Sec>{((cfg.models||[]).includes("CausalForestDML")||(cfg.models||[]).includes("CausalForest"))&&<Sec title="CausalForest-Tuning" accent="#2d6a4f"><Lead>Optimiert 4 kausale Parameter (max_depth, min_weight_fraction_leaf, min_var_fraction_leaf, criterion) via Optuna. Restliche Forest-Parameter auf EconML-Defaults fixiert (n_estimators=100 (Tuning) / 500 (Production), min_samples_leaf=5, max_samples=0.45). Bewertung per QiniScorer (RCT) oder RScorer (obs.), konfigurierbar über Scorer-Auswahl; bei Multi-Treatment immer RScorer. n_estimators=100 beim Tuning, 500 bei Production.</Lead><Row><Col><Toggle label="CausalForest-Tuning aktivieren" checked={cfg.cfTune||false} onChange={v=>{const u={cfTune:v};if(v&&(cfg.cfTuneModels||[]).length===0){u.cfTuneModels=(cfg.models||[]).filter(m=>["CausalForestDML","CausalForest"].includes(m));}set({...cfg,...u});}}/></Col><Col><Toggle label="Single-Fold-Tuning" checked={cfg.cfSingleFold||false} onChange={v=>set({...cfg,cfSingleFold:v})} help="Bewertet jeden Trial auf 1 statt K Folds — schneller, aber verrauschtere Score-Schätzung."/></Col></Row>{cfg.cfTune&&<><Row><Col><div style={{fontSize:12,fontWeight:500,color:C.text,marginBottom:4}}>Scorer</div><select value={cfg.cfScorer||"auto"} onChange={e=>{const v=e.target.value;set({...cfg,cfScorer:v,fmtScorer:v});}} style={{width:"100%",padding:"7px 10px",borderRadius:8,border:"1px solid "+C.border,fontSize:12.5,background:"#fff"}}><option value="auto">{cfg.treatmentType==="multi"?"auto (R-Score — bei Multi-Treatment immer)":"auto (Qini bei RCT, R-Score bei Beobachtungsdaten)"}</option><option value="qini" disabled={cfg.treatmentType==="multi"}>Qini — optimiert Ranking-Qualität (OOF-aggregiert){cfg.treatmentType==="multi"?" — nicht bei Multi-Treatment (binär-only)":""}</option><option value="rscore">R-Score — optimiert CATE-Genauigkeit (EconML RScorer)</option><option value="qini_argmax">{cfg.treatmentType==="multi"?"Argmax-Qini — Ranking über alle Arme (Personen-Priorisierung)":"Argmax-Qini — bei Binary identisch zu Qini (relevant für Multi-Treatment)"}</option></select><div style={{fontSize:10.5,color:C.textSec,marginTop:3}}>Qini: Direkt auf der Uplift-Metrik tunen (kein Pruning, robust bei schwachem Signal). R-Score: Pointwise CATE-MSE (Pruning möglich, EconML-Standard). Wird synchron mit FMT gesetzt.{cfg.treatmentType==="multi"?" Bei Multi-Treatment: R-Score (Default, bewertet die volle Effektfläche) oder Argmax-Qini (rankt alle Personen nach ihrem besten Arm-Effekt — für Priorisierungs-Anwendungen; verrauschteres Signal, da nur Controls + passend behandelte Personen als Evidenz zählen).":""}</div></Col></Row><Divider/><SubHead>Tuning-Plan</SubHead>{(() => {
               const hasCF = (cfg.cfTuneModels||[]).includes("CausalForestDML");
               const hasGRF = (cfg.cfTuneModels||[]).includes("CausalForest");
               const nTrials = cfg.cfTrials || 50;
@@ -3245,11 +3281,11 @@ return (<>
                   </div>}
                 </div>
               </>);
-            })()}<Divider/><div style={{fontSize:13,fontWeight:600,color:C.dark,marginBottom:8}}>Modelle für CausalForest-Tuning</div><Info>Wähle, welche Forest-Modelle per Optuna optimiert werden. Nicht ausgewählte Modelle verwenden Default-Parameter.</Info><div style={{display:"flex",flexWrap:"wrap",gap:10,marginBottom:14}}>{(cfg.models||[]).filter(m=>["CausalForestDML","CausalForest"].includes(m)).map(m=>{const active=(cfg.cfTuneModels||[]).includes(m);return(<label key={m} style={{display:"inline-flex",alignItems:"center",gap:6,padding:"6px 14px",borderRadius:8,border:active?"1.5px solid #2d6a4f":"1.5px solid "+C.border,background:active?"#e8f5ec":"#fff",cursor:"pointer",fontSize:12.5,fontWeight:active?600:400,transition:"all 0.15s"}}><input type="checkbox" checked={active} style={{accentColor:"#2d6a4f"}} onChange={e=>{const s=new Set(cfg.cfTuneModels||[]);e.target.checked?s.add(m):s.delete(m);set({...cfg,cfTuneModels:[...s]})}}/>{m}</label>)})}{!(cfg.models||[]).some(m=>["CausalForestDML","CausalForest"].includes(m))&&<Info type="warn">Keine Forest-Modelle (CausalForestDML/CausalForest) in der Modellauswahl.</Info>}{(cfg.models||[]).some(m=>["CausalForestDML","CausalForest"].includes(m)) && (cfg.cfTuneModels||[]).length===0 && <Info type="warn">Kein Modell für CausalForest-Tuning ausgewählt. Alle verwenden Default-Parameter.</Info>}</div><Divider/>{(()=>{
+            })()}<Divider/><SubHead>Modelle für CausalForest-Tuning</SubHead><Info>Wähle, welche Forest-Modelle per Optuna optimiert werden. Nicht ausgewählte Modelle verwenden Default-Parameter.</Info><div style={{display:"flex",flexWrap:"wrap",gap:10,marginBottom:14}}>{(cfg.models||[]).filter(m=>["CausalForestDML","CausalForest"].includes(m)).map(m=>{const active=(cfg.cfTuneModels||[]).includes(m);return(<label key={m} style={{display:"inline-flex",alignItems:"center",gap:6,padding:"6px 14px",borderRadius:8,border:active?"1.5px solid #2d6a4f":"1.5px solid "+C.border,background:active?"#e8f5ec":"#fff",cursor:"pointer",fontSize:12.5,fontWeight:active?600:400,transition:"all 0.15s"}}><input type="checkbox" checked={active} style={{accentColor:"#2d6a4f"}} onChange={e=>{const s=new Set(cfg.cfTuneModels||[]);e.target.checked?s.add(m):s.delete(m);set({...cfg,cfTuneModels:[...s]})}}/>{m}</label>)})}{!(cfg.models||[]).some(m=>["CausalForestDML","CausalForest"].includes(m))&&<Info type="warn">Keine Forest-Modelle (CausalForestDML/CausalForest) in der Modellauswahl.</Info>}{(cfg.models||[]).some(m=>["CausalForestDML","CausalForest"].includes(m)) && (cfg.cfTuneModels||[]).length===0 && <Info type="warn">Kein Modell für CausalForest-Tuning ausgewählt. Alle verwenden Default-Parameter.</Info>}</div><Divider/>{(()=>{
 const trials = cfg.cfTrials||50;
 const trialColor = trials < 15 ? "#dc2626" : trials < 30 ? "#d97706" : "#059669";
 return (<>
-<div style={{fontSize:13,fontWeight:600,color:C.dark,marginBottom:8}}>Tuning-Intensität</div>
+<SubHead>Tuning-Intensität</SubHead>
 <div style={{display:"flex",gap:8,marginBottom:8}}>
   {[{t:30,l:"Schnell",d:"Grenzwertig, aber schnell"},{t:50,l:"Standard",d:"Solide TPE-Exploration"},{t:100,l:"Gründlich",d:"Hohe Suchqualität"}].map(p => {
     const active = trials === p.t;
@@ -3313,7 +3349,7 @@ return (<>
 <Divider/><Expander title="Forest-Parameter (Defaults / Fixed)" accent="#2d6a4f"><div style={{fontSize:11,color:"#6b7280",lineHeight:1.5,marginBottom:10}}>Diese Parameter werden als Ausgangswerte verwendet. Bei aktivem Tuning überschreibt Optuna die Parameter innerhalb des Suchraums — hier festgelegte Werte gelten dann nur für Parameter, die nicht im Suchraum liegen.</div><FixedParamsEditor params={cfg.cfFixed||{}} defaults={CF_FOREST_DEFAULTS} onChange={v=>set({...cfg,cfFixed:v})} label="Forest-Parameter" accent="#2d6a4f"/></Expander>
 <Expander title="Overfit-Penalty (CausalForest)"><div style={{fontSize:11,color:C.textSec,lineHeight:1.5,marginBottom:10}}>Bestraft Konfigurationen, deren In-Sample-Score (Train) deutlich besser ist als der OOF-Score (Val). Bei 0 (Default) wird nur der OOF-Score optimiert — kein zusätzlicher Rechenaufwand. Bei Penalty &gt; 0 wird pro Fold zusätzlich effect(X_train) berechnet (~50% mehr Rechenzeit).</div><Row><Col><Sld label="Penalty-Faktor" min={0} max={1} step={0.05} value={cfg.cfOverfitPenalty||0} onChange={v=>set({...cfg,cfOverfitPenalty:v})} help="Stärke der Bestrafung. 0 = aus, 0.2 = moderat, 0.35 = stark."/></Col><Col><Sld label="Toleranz (Gap-Schwelle)" min={0} max={0.2} step={0.01} value={cfg.cfOverfitTolerance===undefined?0.1:cfg.cfOverfitTolerance} onChange={v=>set({...cfg,cfOverfitTolerance:v})} help="Relativer Gap-Schwellwert: 0.1 = 10% des Score-Betrags."/></Col></Row>{(cfg.cfOverfitPenalty||0)>0 && <div style={{fontSize:11,color:"#92400e",background:"#fffbeb",padding:"8px 12px",borderRadius:8,marginTop:6,lineHeight:1.4,border:"1px solid #fbbf24"}}><strong>Aktiv:</strong> Penalty={cfg.cfOverfitPenalty}, Toleranz={cfg.cfOverfitTolerance===undefined?0.1:cfg.cfOverfitTolerance}. Zusätzlicher Rechenaufwand: ~50% pro Trial (Train-Predictions).</div>}</Expander>
 </>}
-{!cfg.cfTune && <><Divider/><div style={{display:"flex",alignItems:"center",gap:10,marginBottom:12,flexWrap:"wrap"}}><span style={{fontSize:13,fontWeight:600,color:C.dark}}>Forest-Parameter</span><span style={{fontSize:10,background:"#f0fdf4",color:"#059669",padding:"3px 12px",borderRadius:12,border:"1px solid #a7f3d0",fontWeight:600,letterSpacing:0.2}}>Direkt verwendet</span></div><Info>CausalForest-Tuning ist deaktiviert. Diese Parameter werden direkt für alle Forest-Modelle (CausalForestDML, CausalForest) verwendet.</Info><FixedParamsEditor params={cfg.cfFixed||{}} defaults={CF_FOREST_DEFAULTS} onChange={v=>set({...cfg,cfFixed:v})} label="Forest-Parameter" accent="#2d6a4f"/></>}</Sec>}</>);
+{!cfg.cfTune && <><Divider/><div style={{display:"flex",alignItems:"center",gap:10,marginBottom:12,flexWrap:"wrap"}}><span style={{fontSize:13.5,fontWeight:700,color:C.dark}}>Forest-Parameter</span><span style={{fontSize:10,background:"#f0fdf4",color:"#059669",padding:"3px 12px",borderRadius:12,border:"1px solid #a7f3d0",fontWeight:600,letterSpacing:0.2}}>Direkt verwendet</span></div><Info>CausalForest-Tuning ist deaktiviert. Diese Parameter werden direkt für alle Forest-Modelle (CausalForestDML, CausalForest) verwendet.</Info><FixedParamsEditor params={cfg.cfFixed||{}} defaults={CF_FOREST_DEFAULTS} onChange={v=>set({...cfg,cfFixed:v})} label="Forest-Parameter" accent="#2d6a4f"/></>}</Sec>}</>);
 };
 
 const PSelection = ({cfg,set}) => {
@@ -3335,7 +3371,7 @@ const PSelection = ({cfg,set}) => {
 
   return (<>
     <Sec title="Champion-Auswahl">
-      <Info>Nach der Evaluation wird automatisch ein <strong>Champion</strong> gekürt – das Modell mit dem besten Wert auf der gewählten Metrik.</Info>
+      <Lead>Nach der Evaluation wird automatisch ein <strong>Champion</strong> gekürt – das Modell mit dem besten Wert auf der gewählten Metrik.</Lead>
       <Sel label="Auswahl-Metrik" options={mo} value={cfg.selMetric||(mt?"policy_value":"qini")} onChange={v=>set({...cfg,selMetric:v})}/>
       <div style={{fontSize:11.5,color:C.textMuted,lineHeight:1.5,marginTop:-6,marginBottom:14}}>{metricDescs[cfg.selMetric||"qini"]||""}</div>
       <Expander title="Erweiterte Champion-Einstellungen">
@@ -3347,7 +3383,7 @@ const PSelection = ({cfg,set}) => {
     </Sec>
 
     <Sec title="Surrogate-Einzelbaum" accent="#D4A853">
-      <Info>Ein interpretierbarer <strong>Entscheidungsbaum</strong>, der die CATE-Predictions des Champions nachlernt (Teacher-Student-Prinzip). Nützlich für Fachbereiche, die regelbasierte Erklärungen benötigen, oder wenn regulatorische Anforderungen keine Black-Box-Modelle erlauben.</Info>
+      <Lead>Ein interpretierbarer <strong>Entscheidungsbaum</strong>, der die CATE-Predictions des Champions nachlernt (Teacher-Student-Prinzip). Nützlich für Fachbereiche, die regelbasierte Erklärungen benötigen, oder wenn regulatorische Anforderungen keine Black-Box-Modelle erlauben.</Lead>
       <Toggle label="Surrogate-Tree aktivieren" checked={cfg.surrEnabled} onChange={v=>set({...cfg,surrEnabled:v})}/>
       {cfg.surrEnabled&&<>
         <Divider/>
@@ -3361,7 +3397,7 @@ const PSelection = ({cfg,set}) => {
     </Sec>
 
     <Sec title="Bundle-Export" accent="#059669">
-      <Info>Exportiert alle Artefakte in ein Verzeichnis: Modelle (.pkl), Preprocessor, Config, Registry. Grundlage für <strong>run_production.py</strong> (Batch-Scoring) und <strong>run_promote.py</strong> (Champion wechseln). Ohne Bundle können Modelle nicht außerhalb der Analyse-Pipeline verwendet werden.</Info>
+      <Lead>Exportiert alle Artefakte in ein Verzeichnis: Modelle (.pkl), Preprocessor, Config, Registry. Grundlage für <strong>run_production.py</strong> (Batch-Scoring) und <strong>run_promote.py</strong> (Champion wechseln). Ohne Bundle können Modelle nicht außerhalb der Analyse-Pipeline verwendet werden.</Lead>
       <Toggle label="Bundle-Export aktivieren" checked={cfg.bundleEnabled} onChange={v=>set({...cfg,bundleEnabled:v})}/>
       {cfg.bundleEnabled&&<>
         <Toggle label="Bundle in MLflow loggen" checked={cfg.bundleMlflow!==false} onChange={v=>set({...cfg,bundleMlflow:v})} help="Das Bundle-Verzeichnis als MLflow-Artifact hochladen. Macht es über das MLflow-UI auffindbar."/>
@@ -3373,12 +3409,12 @@ const PSelection = ({cfg,set}) => {
 
 const PExplain = ({cfg,set}) => (<>
   <Sec title="SHAP-Analyse" accent="#D4A853">
-    <Info>Berechnet SHAP-Werte für den Champion: Feature-Wichtigkeit (global) und Feature-Effekte (lokal). Wird nach der Analyse automatisch ausgeführt. EconML-Modelle nutzen den nativen SHAP-Pfad, alle anderen den generischen TreeExplainer/KernelExplainer.</Info>
+    <Lead>Berechnet SHAP-Werte für den Champion: Feature-Wichtigkeit (global) und Feature-Effekte (lokal). Wird nach der Analyse automatisch ausgeführt. EconML-Modelle nutzen den nativen SHAP-Pfad, alle anderen den generischen TreeExplainer/KernelExplainer.</Lead>
     <Toggle label="SHAP-Analyse aktivieren" checked={cfg.explEnabled} onChange={v=>set({...cfg,explEnabled:v})}/>
     {cfg.explEnabled&&<>
       <Divider/>
       <Row>
-        <Col><Inp label="Sample Size" type="number" value={cfg.explSampleSize||10000} onChange={v=>set({...cfg,explSampleSize:Number(v)})} help="Anzahl Beobachtungen für SHAP. Bei großen Datensätzen wird gesampled."/></Col>
+        <Col><Inp label="Sample Size" type="number" value={cfg.explSampleSize||1000} onChange={v=>set({...cfg,explSampleSize:Number(v)})} help="Anzahl Beobachtungen für SHAP. Bei großen Datensätzen wird gesampled."/></Col>
         <Col><Inp label="Top-N Features" type="number" value={cfg.explTopN||20} onChange={v=>set({...cfg,explTopN:Number(v)})} help="Anzahl Features im Importance-Barplot und in den SHAP-Dependency-Plots"/></Col>
         <Col><Sld label="Bins (Dependency-Plots)" min={4} max={20} step={1} value={cfg.shapBins||10} onChange={v=>set({...cfg,shapBins:v})} help="Anzahl Bins für SHAP-Dependency-Plots"/></Col>
       </Row>
@@ -3512,9 +3548,11 @@ const buildYaml = (cfg, sp, spFmt) => {
     if(cfg.eval_y_file) a(`  eval_y_file: ${cfg.eval_y_file}`);
     if(cfg.eval_s_file) a(`  eval_s_file: ${cfg.eval_s_file}`);
   }
-  // Gruppen-Datei (Gruppen-CV): kein eigenes UI-Feld — Passthrough, damit ein
-  // importierter expliziter Pfad den Export-Roundtrip überlebt. Der Normalfall
-  // (groups.parquet neben x_file) braucht keinen Eintrag (Auto-Erkennung).
+  // Gruppen-Datei (Gruppen-CV): gesetzt vom DataPrep-Done-Handler, wenn
+  // Gruppen-Folds aktiv waren (outPath/groups.parquet), oder per YAML-Import
+  // (expliziter Pfad überlebt den Roundtrip). Die Analyse würde die Datei
+  // neben x_file zwar auch auto-erkennen - der explizite Eintrag macht
+  // config_ui.yml selbsterklärend.
   if(cfg.groups_file) a(`  groups_file: ${cfg.groups_file}`);
   if(cfg.eval_mask_file && cfg.validateOn !== "external") {
     if(Array.isArray(cfg.eval_mask_file)) {
@@ -3658,7 +3696,7 @@ const buildYaml = (cfg, sp, spFmt) => {
   a("shap_values:");
   a(`  calculate_shap_values: ${!!cfg.explEnabled}`);
   if(cfg.explEnabled) {
-    a(`  n_shap_values: ${cfg.explSampleSize||10000}`);
+    a(`  n_shap_values: ${cfg.explSampleSize||1000}`);
     a(`  top_n_features: ${cfg.explTopN||20}`);
     a(`  num_bins: ${cfg.shapBins||10}`);
   }
@@ -4024,7 +4062,7 @@ const PRun = ({cfg,setPg,sp,spFmt,onRunningChange,onDoneChange,totalFits}) => {
             {(running || (done && logText)) && logText && (
               <div style={{marginTop:14}}>
                 <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:6}}>
-                  <span style={{fontSize:12,fontWeight:600,color:"#57606a",letterSpacing:0.3,textTransform:"uppercase"}}>Pipeline-Logs</span>
+                  <span style={{fontSize:12.5,fontWeight:600,color:"#57606a",letterSpacing:0.1}}>Pipeline-Logs</span>
                   <div style={{display:"flex",gap:8,alignItems:"center"}}>
                     <span style={{fontSize:10,color:"#999",fontFamily:MONO}}>{(logText.split("\n").length)} Zeilen</span>
                     <span onClick={()=>setShowLogs(p=>!p)} style={{fontSize:11,color:"#9B111E",cursor:"pointer",fontWeight:600}}>{showLogs?"Ausblenden":"Einblenden"}</span>
@@ -4166,7 +4204,7 @@ function App() {
     return () => { mounted = false; clearInterval(iv); };
   }, []);
   const INIT_DP = {files:[""],evalFiles:[],featurePath:"",targets:[""],treatment:"",scoreName:"",multiOpt:"merge",controlFileIndex:0,fillNa:"(keine)",binaryTarget:false,dedup:false,dedupCol:"",groupCol:"",geoEnrich:false,kgs8Enrich:false,kgs8File:"/domino/edv/pvc-hf1kundehuk/Geodaten/Nexiga/Output/Nexiga_KGS8_2025.parquet",kgs8Col:"KGS8",kgs8RefCol:"",plzEnrich:false,plzFile:"/domino/edv/pvc-hf1kundehuk/Geodaten/Nexiga/Output/Nexiga_PLZ5_2025.parquet",plzCol:"PLZ1",plzRefCol:"PLZ_5",dtFeatures:false,dtCols:{},dtExtra:[],dtScoringMode:"api",dtDetected:[],scoreAsFeature:false,outputPath:"runs/data",delimiter:",",detectedCols:null,featureSelection:{},treatValues:[],treatMap:{},colTypes:{},targetValues:[],nanCols:[],colStats:{},dictResult:null,chunksize:300000,sasEncoding:"utf-8",dpMlflow:true,dpMlflowExp:"",balanceTreat:false,evalFileIdx:null,nRows:0};
-  const INIT_CFG = {studyType:"rct",expName:"rubin",seed:42,tuningSeed:18,parallelLevel:3,workDir:null,x_file:"",t_file:"",y_file:"",s_file:"",treatmentType:"binary",refGroup:0,hasNaN:false,nanCols:[],validateOn:"cross",cvSplits:5,downsample:false,dfFrac:0.1,reduceMem:true,fsEnabled:false,fsMethods:["catboost_importance"],fsCorrThresh:0.9,fsMaxFeatures:77,outputDir:"",models:["NonParamDML","DRLearner","SLearner","TLearner","XLearner","ParamDML","CausalForestDML","CausalForest"],baseLearner:"catboost",tuningEnabled:false,tuningTrials:50,tuningSingleFold:false,tuningModels:[],fmtEnabled:false,fmtModels:[],fmtSingleFold:false,fmtTrials:50,fmtMaxRows:0,fmtScorer:"auto",cfTune:false,cfTrials:50,cfSingleFold:false,cfScorer:"auto",cfTuneModels:[],cfOverfitPenalty:0.0,cfOverfitTolerance:0.1,selMetric:"qini",higherBetter:true,manualChamp:null,surrEnabled:false,surrMinLeaf:50,surrLeaves:31,surrDepth:0,bundleEnabled:false,bundleDir:"runs/bundles",bundleMlflow:true,explEnabled:false,explSampleSize:10000,explTopN:20,shapModels:[],shapBins:10,histScoreName:"historical_score",histScoreCol:"S",histScoreHigher:true,maxPredRows:0,tuningTimeout:0,tuningMaxRows:0,fmtTimeout:0,blFixed:{},fmtFixed:{},cfFixed:{},ensembleEnabled:true,mcIters:null,mcAgg:"mean",fmtOverfitPenalty:0.0,fmtOverfitTolerance:0.1,dmlCrossfitFolds:5,overfitPenalty:0.0,overfitTolerance:0.2};
+  const INIT_CFG = {studyType:"rct",expName:"rubin",seed:42,tuningSeed:18,parallelLevel:3,workDir:null,x_file:"",t_file:"",y_file:"",s_file:"",treatmentType:"binary",refGroup:0,hasNaN:false,nanCols:[],validateOn:"cross",cvSplits:5,downsample:false,dfFrac:0.1,reduceMem:true,fsEnabled:false,fsMethods:["catboost_importance"],fsCorrThresh:0.9,fsMaxFeatures:77,outputDir:"",models:["NonParamDML","DRLearner","SLearner","TLearner","XLearner","ParamDML","CausalForestDML","CausalForest"],baseLearner:"catboost",tuningEnabled:false,tuningTrials:50,tuningSingleFold:false,tuningModels:[],fmtEnabled:false,fmtModels:[],fmtSingleFold:false,fmtTrials:50,fmtMaxRows:0,fmtScorer:"auto",cfTune:false,cfTrials:50,cfSingleFold:false,cfScorer:"auto",cfTuneModels:[],cfOverfitPenalty:0.0,cfOverfitTolerance:0.1,selMetric:"qini",higherBetter:true,manualChamp:null,surrEnabled:false,surrMinLeaf:50,surrLeaves:31,surrDepth:0,bundleEnabled:false,bundleDir:"runs/bundles",bundleMlflow:true,explEnabled:false,explSampleSize:1000,explTopN:20,shapModels:[],shapBins:10,histScoreName:"historical_score",histScoreCol:"S",histScoreHigher:true,maxPredRows:0,tuningTimeout:0,tuningMaxRows:0,fmtTimeout:0,blFixed:{},fmtFixed:{},cfFixed:{},ensembleEnabled:true,mcIters:null,mcAgg:"mean",fmtOverfitPenalty:0.0,fmtOverfitTolerance:0.1,dmlCrossfitFolds:5,overfitPenalty:0.0,overfitTolerance:0.2};
 
   const [dp,setDp] = useState(_ss0.dp ? {...INIT_DP, ..._ss0.dp} : {...INIT_DP});
   const [cfg,set] = useState(_ss0.cfg ? {...INIT_CFG, ..._ss0.cfg} : {...INIT_CFG});

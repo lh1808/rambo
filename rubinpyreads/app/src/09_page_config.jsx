@@ -3,7 +3,7 @@ const PConfig = ({cfg,set}) => {
   useEffect(() => { fetch("./api/work-dir").then(r=>r.json()).then(d=>setWorkDirInfo(d)).catch(()=>{}); }, []);
   return (<>
   <Sec title="Arbeitsverzeichnis">
-    <Info>Alle erzeugten Artefakte landen hier. Konfigurierbar per Env <code style={{fontSize:10,background:C.rose,padding:"1px 6px",borderRadius:4}}>RUBIN_WORK_DIR</code> oder <code style={{fontSize:10,background:C.rose,padding:"1px 6px",borderRadius:4}}>constants.work_dir</code>.</Info>
+    <Lead>Alle erzeugten Artefakte landen hier. Konfigurierbar per Env <code style={{fontSize:10,background:C.rose,padding:"1px 6px",borderRadius:4}}>RUBIN_WORK_DIR</code> oder <code style={{fontSize:10,background:C.rose,padding:"1px 6px",borderRadius:4}}>constants.work_dir</code>.</Lead>
     {workDirInfo ? (<>
     <div style={{background:"#f6f8fa",border:"1px solid "+C.border,borderRadius:8,padding:"10px 14px",fontSize:11,fontFamily:MONO,lineHeight:1.7}}>
       <div><span style={{color:"#57606a",minWidth:80,display:"inline-block"}}>Pfad:</span> <strong style={{color:C.dark}}>{workDirInfo.work_dir}</strong></div>
@@ -24,7 +24,7 @@ const PConfig = ({cfg,set}) => {
   </Sec>
 
   <Sec title="Parallelisierung">
-    <Info>Steuert, wie viele CPU-Kerne gleichzeitig genutzt werden. Höhere Level beschleunigen die Pipeline, benötigen aber mehr RAM.</Info>
+    <Lead>Steuert, wie viele CPU-Kerne gleichzeitig genutzt werden. Höhere Level beschleunigen die Pipeline, benötigen aber mehr RAM.</Lead>
     <div style={{display:"grid",gridTemplateColumns:"repeat(4, 1fr)",gap:8}}>
       {[{v:1,l:"Minimal",d:"1 Kern, sequentiell. Sicher, minimaler RAM."},{v:2,l:"Moderat",d:"Alle Kerne pro Fit, Folds sequentiell. Guter Kompromiss."},{v:3,l:"Hoch",d:"Folds und Trials parallel. DRTester reduziert. Mehr RAM."},{v:4,l:"Maximum",d:"Max. Parallelisierung. DRTester nur Champion. Höchster RAM."}].map(o=>{
         const active=(cfg.parallelLevel||3)===o.v;
@@ -37,7 +37,7 @@ const PConfig = ({cfg,set}) => {
   </Sec>
 
   <Sec title="Seeds (Reproduzierbarkeit)">
-    <Info>Zwei getrennte Seeds für Training und Tuning verhindern Val-Set-Overfitting. Gleiche Seeds = gleiche Ergebnisse bei identischen Daten.</Info>
+    <Lead>Zwei getrennte Seeds für Training und Tuning verhindern Val-Set-Overfitting. Gleiche Seeds = gleiche Ergebnisse bei identischen Daten.</Lead>
     <Row><Col>
     <div>
       <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:8}}>
@@ -77,11 +77,11 @@ const PConfig = ({cfg,set}) => {
   </Sec>
 
 
-  <Sec title="Evaluierungsmodus">
-    <Info>{cfg.dpRunName
+  <Sec title="Evaluationsmodus">
+    <Lead>{cfg.dpRunName
       ? "Evaluationsmodus wurde durch DataPrep festgelegt und kann hier nicht geändert werden."
       : "Bestimmt, wie die Modelle evaluiert werden. Wird bei Nutzung von DataPrep oder Daten automatisch vorbelegt."
-    }</Info>
+    }</Lead>
     {(()=>{
       const locked = !!cfg.dpRunName;
       const modes = [
@@ -126,7 +126,7 @@ const PConfig = ({cfg,set}) => {
   </Sec>
 
   <Sec title="Qini-Einordnung (Rauschband & Segment-Benchmark)">
-    <Info>Zwei Referenzpunkte, die jede Qini-Zahl im Report einordnen: Das <b>Rauschband</b> zeigt als graue Zone in den Qini-Plots, welche Werte ein Score ganz ohne Signal erreicht (Permutations-Null auf den Eval-Daten; bei Gruppen-Folds gruppenweise) — Werte innerhalb sind von Zufall nicht unterscheidbar. Der <b>Segment-Benchmark</b> misst, wie viel Qini allein die Kenntnis deklarierter Segmente wert wäre (z. B. einer Missing-Flag oder der Lead-Art): Segment-Effekte werden nur aus Trainingsdaten geschätzt (cross-fitted, Cluster-SEs, Shrinkage) — der ehrliche Deckel, an dem die Modelle zu messen sind.</Info>
+    <Lead>Zwei Referenzpunkte, die jede Qini-Zahl im Report einordnen: Das <b>Rauschband</b> zeigt als graue Zone in den Qini-Plots, welche Werte ein Score ganz ohne Signal erreicht (Permutations-Null auf den Eval-Daten; bei Gruppen-Folds gruppenweise) — Werte innerhalb sind von Zufall nicht unterscheidbar. Der <b>Segment-Benchmark</b> misst, wie viel Qini allein die Kenntnis deklarierter Segmente wert wäre (z. B. einer Missing-Flag oder der Lead-Art): Segment-Effekte werden nur aus Trainingsdaten geschätzt (cross-fitted, Cluster-SEs, Shrinkage) — der ehrliche Deckel, an dem die Modelle zu messen sind.</Lead>
     <Row>
       <Col><Toggle label="Qini-Rauschband" checked={cfg.qiniNoiseBand!==false} onChange={v=>set({...cfg,qiniNoiseBand:v})} help="Permutations-Nullband in Qini-Plots, mlflow (qini_noise_sd) und Report-Einordnung"/></Col>
       <Col><Inp label="Permutationen" type="number" value={cfg.qiniNoisePerms===0?0:(cfg.qiniNoisePerms||200)} onChange={v=>set({...cfg,qiniNoisePerms:v})} help="Anzahl Score-Permutationen für das Band (Default 200)"/></Col>
@@ -138,14 +138,14 @@ const PConfig = ({cfg,set}) => {
   </Sec>
 
   <Sec title="Innere Cross-Validation">
-    <Info>{cfg.validateOn === "external"
+    <Lead>{cfg.validateOn === "external"
       ? `Evaluation auf separatem Holdout-Datensatz. Jedes Modell wird EINMAL auf den Trainingsdaten gefittet und direkt auf dem Eval-Set evaluiert — kein äußeres CV. DML/DR-Modelle nutzen intern Cross-Fitting (cv=${cfg.dmlCrossfitFolds||5}) für die Nuisance-Residualisierung.`
       : cfg.eval_mask_file
       ? `TMES: Alle ${cfg.cvSplits||5}-Fold Cross-Predictions werden auf allen Daten berechnet. Evaluation (Metriken, Plots) nur auf dem Mask-Subset. DML/DR-Modelle nutzen intern Cross-Fitting (cv=${cfg.dmlCrossfitFolds||5}).`
       : `Alle Modelle durchlaufen externe ${cfg.cvSplits||5}-Fold Cross-Validation für echte Out-of-Fold CATE-Predictions. DML/DR-Modelle nutzen zusätzlich internes Cross-Fitting (cv=${cfg.dmlCrossfitFolds||5}) für die Nuisance-Residualisierung innerhalb jedes äußeren Folds.`
-    }</Info>
+    }</Lead>
     <Row><Col><Inp label="Innere CV-Folds" type="number" value={cfg.dmlCrossfitFolds||5} onChange={v=>set({...cfg,dmlCrossfitFolds:Number(v)})} help="Gilt für alle internen Cross-Validations: BLT, FMT und DML/DR-Nuisance-Cross-Fitting. Überall StratifiedKFold (shuffle=True) für balancierte Treatment-Gruppen. Default=5."/></Col></Row>
-    {(cfg.dmlCrossfitFolds||5) > 2 && <div style={{fontSize:11,color:"#7a5a00",background:"#fffbeb",padding:"8px 12px",borderRadius:8,marginTop:6,lineHeight:1.5}}>cv={cfg.dmlCrossfitFolds}: Jedes Nuisance-Modell trainiert auf {Math.round((1-1/(cfg.dmlCrossfitFolds||5))*100)}% der Daten (statt 50% bei cv=2). Stabilere Residuals, aber {cfg.dmlCrossfitFolds||5}× statt 2× Nuisance-Fits pro DML/DR-Modell.</div>}
+    {(cfg.dmlCrossfitFolds||5) > 2 && <Info type="warn">cv={cfg.dmlCrossfitFolds}: Jedes Nuisance-Modell trainiert auf {Math.round((1-1/(cfg.dmlCrossfitFolds||5))*100)}% der Daten (statt 50% bei cv=2). Stabilere Residuals, aber {cfg.dmlCrossfitFolds||5}× statt 2× Nuisance-Fits pro DML/DR-Modell.</Info>}
     <Divider/>
     <Toggle label="Monte-Carlo-Iterationen aktivieren" checked={(cfg.mcIters||0)>0} onChange={v=>set({...cfg,mcIters:v?3:null})} help="Wiederholt das interne Cross-Fitting (Nuisance) mehrfach und mittelt die Residuals. Stabilere CATE-Schätzungen, aber proportional längere Laufzeit."/>
     {(cfg.mcIters||0)>0 && <div style={{fontSize:11,color:"#7a5a00",background:"#fffbeb",padding:"8px 12px",borderRadius:8,marginTop:6,lineHeight:1.5}}>Cross-Fitting wird <strong>{cfg.mcIters}x</strong> wiederholt. Interne Fits pro DML/DR-Fold: ({cfg.dmlCrossfitFolds||5} Folds x 2 Nuisance + 1 Final) x {cfg.mcIters} mc = <strong>{((((cfg.dmlCrossfitFolds||5))*2+1)*(cfg.mcIters||1))}</strong> Nuisance-Fits. {cfg.validateOn === "external" ? `Evaluation auf separatem Holdout — kein äußeres CV, jedes Modell wird einmal auf Trainingsdaten gefittet.` : `Zusätzlich ${cfg.cvSplits||5} äußere CV-Folds für OOF-CATE-Predictions.${cfg.eval_mask_file ? " TMES: Metriken nur auf Mask-Subset." : ""}`}</div>}
@@ -156,7 +156,7 @@ const PConfig = ({cfg,set}) => {
   </Sec>
 
   <Sec title="Tuning-Regularisierung" accent="#9B111E">
-    <Info>Steuert, wie aggressiv Overfitting beim Tuning bestraft wird. Die BLT-Penalty wirkt <strong>ausschließlich auf Meta-Learner</strong> (S-/T-/X-Learner), die ohne internes Cross-Fitting direkt den CATE bilden; <strong>DML/DR-Nuisances werden nie bestraft</strong> (Cross-Fitting + Orthogonalität fangen deren Overfitting bereits ab — unabhängig von dieser Einstellung). Die Presets setzen eine milde Meta-Learner-BLT-Penalty plus eine Penalty auf der CATE-Finalstufe (FMT/CFT). „Stark" erhöht die Penaltys (BLT 0.2→0.3, FMT/CFT 0.2→0.35), nicht die Toleranz (relativ 20% BLT / 10% Final).</Info>
+    <Lead>Steuert, wie aggressiv Overfitting beim Tuning bestraft wird. Die BLT-Penalty wirkt <strong>ausschließlich auf Meta-Learner</strong> (S-/T-/X-Learner), die ohne internes Cross-Fitting direkt den CATE bilden; <strong>DML/DR-Nuisances werden nie bestraft</strong> (Cross-Fitting + Orthogonalität fangen deren Overfitting bereits ab — unabhängig von dieser Einstellung). Die Presets setzen eine milde Meta-Learner-BLT-Penalty plus eine Penalty auf der CATE-Finalstufe (FMT/CFT). „Stark" erhöht die Penaltys (BLT 0.2→0.3, FMT/CFT 0.2→0.35), nicht die Toleranz (relativ 20% BLT / 10% Final).</Lead>
     {(()=>{
       const REG_PRESETS = [
         {key:"moderate", label:"Moderat", desc:"Milde Penalty: Meta-BLT 20%, Final (FMT/CFT) 20%. Für moderate Stichproben.",
@@ -181,7 +181,7 @@ const PConfig = ({cfg,set}) => {
               <label key={r.key} onClick={(e)=>{e.preventDefault();toggleReg(r)}} style={{display:"flex",flexDirection:"column",padding:"12px 14px",borderRadius:10,border:active?"1.5px solid "+C.ruby:"1.5px solid "+C.border,background:active?"rgba(155,17,30,0.03)":"#fff",cursor:"pointer",transition:"all 0.15s"}}>
                 <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:6}}>
                   <input type="checkbox" checked={active} readOnly style={{accentColor:C.ruby,pointerEvents:"none"}}/>
-                  <span style={{fontSize:13,fontWeight:600,color:C.dark}}>{r.label}</span>
+                  <span style={{fontSize:13.5,fontWeight:700,color:C.dark}}>{r.label}</span>
                 </div>
                 <div style={{fontSize:11,color:C.textMuted,lineHeight:1.4}}>{r.desc}</div>
               </label>
@@ -197,11 +197,11 @@ const PConfig = ({cfg,set}) => {
   </Sec>
 
   <Sec title="Feature-Selektion" accent="#0d9488">
-    <Info>Reduziert die Feature-Matrix auf die relevantesten Spalten. Der Prozess läuft in drei Stufen: (1) Korrelationsfilter entfernt redundante Features, (2) Importance-Berechnung pro Methode, (3) Top-N pro Methode per Union zusammenführen und auf das exakte Feature-Budget bringen — bei Überschreitung per Konsens-Rang kappen, bei Unterschreitung (durch Überschneidungen zwischen Methoden) mit den global bestbewerteten Features auffüllen.</Info>
+    <Lead>Reduziert die Feature-Matrix auf die relevantesten Spalten. Der Prozess läuft in drei Stufen: (1) Korrelationsfilter entfernt redundante Features, (2) Importance-Berechnung pro Methode, (3) Top-N pro Methode per Union zusammenführen und auf das exakte Feature-Budget bringen — bei Überschreitung per Konsens-Rang kappen, bei Unterschreitung (durch Überschneidungen zwischen Methoden) mit den global bestbewerteten Features auffüllen.</Lead>
     <Toggle label="Feature-Selektion aktivieren" checked={cfg.fsEnabled} onChange={v=>set({...cfg,fsEnabled:v,fsMethods:v?["catboost_importance","causal_forest"]:(cfg.fsMethods||["catboost_importance"])})}/>
     {cfg.fsEnabled&&<>
       <Divider/>
-      <div style={{fontSize:13,fontWeight:600,color:C.dark,marginBottom:10}}>Importance-Methoden</div>
+      <div style={{fontSize:13.5,fontWeight:700,color:C.dark,marginBottom:10}}>Importance-Methoden</div>
       <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:10}}>
         {[
           {m:"catboost_importance",label:"CatBoost Gain",desc:"Outcome-Regressor mit nativen kat. Splits. Misst prädiktive Feature-Relevanz für Y."},
@@ -222,7 +222,7 @@ const PConfig = ({cfg,set}) => {
         })}
       </div>
       <Divider/>
-      <div style={{fontSize:13,fontWeight:600,color:C.dark,marginBottom:10}}>Feature-Budget</div>
+      <div style={{fontSize:13.5,fontWeight:700,color:C.dark,marginBottom:10}}>Feature-Budget</div>
       <Inp label="Ziel-Feature-Anzahl" type="number" value={cfg.fsMaxFeatures||77} onChange={v=>set({...cfg,fsMaxFeatures:Number(v)})} help={`Exakte Anzahl Features nach Selektion: das Ergebnis enthält genau ${cfg.fsMaxFeatures||77} Features (sofern nach dem Korrelationsfilter genügend vorhanden sind, sonst alle verbleibenden). Bei ${(cfg.fsMethods||["catboost_importance"]).length} Methode(n) liefert jede ihre Top-${Math.ceil((cfg.fsMaxFeatures||77)/Math.max(1,(cfg.fsMethods||["catboost_importance"]).length))} (garantierte Repräsentation); die Restmenge wird per Konsens-Rang aufgefüllt bzw. gekappt.`}/>
       {(()=>{
         const nM = (cfg.fsMethods||["catboost_importance"]).length;
@@ -236,7 +236,7 @@ const PConfig = ({cfg,set}) => {
         </div>;
       })()}
       <Divider/>
-      <div style={{fontSize:13,fontWeight:600,color:C.dark,marginBottom:10}}>Korrelationsfilter</div>
+      <div style={{fontSize:13.5,fontWeight:700,color:C.dark,marginBottom:10}}>Korrelationsfilter</div>
       <Sld label="Korrelations-Schwelle" min={0.5} max={1} step={0.05} value={cfg.fsCorrThresh||0.9} onChange={v=>set({...cfg,fsCorrThresh:v})} help="Schwellwert für |r|. Feature-Paare mit höherer Korrelation werden reduziert — das weniger wichtige Feature wird entfernt."/>
       <Inp label="Immer behalten (optional)" value={listText(cfg.fsAlwaysKeep)} onChange={v=>set({...cfg,fsAlwaysKeep:v})} placeholder="NEUKUNDE_FLAG, ..." help="Schutzliste: Diese Features entfernt die Selektion NIE — weder der Korrelationsfilter (sie gewinnen jede Paar-Entscheidung) noch das Feature-Budget. Für Features mit fachlich bekannter kausaler Rolle, die datengetrieben strukturell unterbewertet werden. Typischer Fall: eine binäre Missing-Flag (z. B. Neukunden-Kennzeichen) — bei NaN-Imputation mit 'max' duplizieren die Punktmassen der imputierten Spalten ihre Information, die Flag verliert Importance UND die Korrelations-Keeper-Wahl. Komma-getrennt, Groß-/Kleinschreibung egal."/>
       <div style={{fontSize:11,color:C.textSec,background:"#f9fafb",padding:"8px 12px",borderRadius:8,marginTop:6,lineHeight:1.5,border:"1px solid #e5e7eb"}}>
@@ -247,7 +247,7 @@ const PConfig = ({cfg,set}) => {
 
 
   <Sec title="Performance">
-    <Info>Optionale Maßnahmen zur Reduktion von Laufzeit und Speicherverbrauch.</Info>
+    <Lead>Optionale Maßnahmen zur Reduktion von Laufzeit und Speicherverbrauch.</Lead>
     <Row>
       <Col>
         <Toggle label="Downsampling" checked={cfg.downsample} onChange={v=>set({...cfg,downsample:v})} help="Reduziert den Datensatz vor dem Training"/>
@@ -260,7 +260,7 @@ const PConfig = ({cfg,set}) => {
   </Sec>
 
   <Sec title="Ausgabe">
-    <Info>Ergebnisse werden automatisch in <strong>MLflow</strong> geloggt (Metriken, Cross-Predictions, Plots, Report).</Info>
+    <Lead>Ergebnisse werden automatisch in <strong>MLflow</strong> geloggt (Metriken, Cross-Predictions, Plots, Report).</Lead>
     <Expander title="Erweiterte Ausgabe-Einstellungen">
       <Row>
         <Col><Inp label="Zusätzlicher Ausgabeordner (optional)" placeholder="" value={cfg.outputDir} onChange={v=>set({...cfg,outputDir:v})} help="Kopiert Report, Metriken und Predictions zusätzlich in diesen Ordner (neben MLflow). Leer = nur MLflow."/></Col>
