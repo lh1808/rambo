@@ -29,6 +29,12 @@ und erzeugt ein reproduzierbares Lockfile.
 > Repodata oder Conda↔PyPI-Mappings. Dafür sind **keine Vorab-Schritte nötig**; der Befehl
 > funktioniert immer direkt.
 >
+> **Dauerhaft ohne Flag:** `export PIXI_FROZEN=true` (z. B. in `.devboxrc`/`.bashrc`) macht
+> das Lockfile für **alle** pixi-Befehle bindend — auch für `pixi run` und `pixi shell`,
+> die sonst wie ein `pixi install` ohne `--frozen` das Lockfile gegen `pixi.toml` prüfen
+> und bei Abweichung neu auflösen (Netzzugriff). Für einen gewollten Re-Solve einmalig
+> `PIXI_FROZEN=false pixi install` aufrufen.
+>
 > **Nur wenn ein neues `pixi.lock` erzeugt werden soll** — weil Dependencies in `pixi.toml`
 > geändert wurden oder das Lockfile veraltet ist —, braucht der Re-Solve die beiden
 > TLS-Variablen **bevor** `pixi install` (ohne `--frozen`) aufgerufen wird. Ohne sie

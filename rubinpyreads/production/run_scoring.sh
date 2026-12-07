@@ -33,6 +33,11 @@
 # ============================================================================
 set -euo pipefail
 
+# Lockfile ist bindend für ALLE pixi-Aufrufe dieses Jobs: Ohne PIXI_FROZEN prüft
+# auch `pixi run` (nicht nur `pixi install`) das Lockfile gegen pixi.toml und
+# startet bei jeder Abweichung einen Re-Solve mit Netzzugriff.
+export PIXI_FROZEN=true
+
 # ── Defaults (die Job-Datei überschreibt; nicht Gesetztes bleibt so) ────────
 # Job-Parameter — die drei Angaben, die ein Job typischerweise setzt:
 SCORING_CONFIGS=""      # Pflicht (Job-Datei): Leerzeichen-Liste, z. B. "production/scoring_hr.yml" (Pfade ohne Leerzeichen)
