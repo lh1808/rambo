@@ -40,11 +40,17 @@ def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
     ap = argparse.ArgumentParser()
     ap.add_argument("--bundle", required=True, help="Pfad zum Bundle-Verzeichnis")
-    ap.add_argument("--x", required=True, help="CSV- oder Parquet-Datei mit Roh-Features")
+    ap.add_argument("--x", required=True,
+                    help="CSV- oder Parquet-Datei mit Roh-Features (Geo-/Zeit-Features der Datenvorbereitung "
+                         "entstehen aus den Rohspalten, falls sie nicht schon enthalten sind)")
     ap.add_argument("--out-dir", default="explain", help="Ausgabeordner für Explainability-Artefakte")
     ap.add_argument("--model-name", default=None, help="Optional: explizites Modell (sonst Champion)")
     ap.add_argument("--sample-size", type=int, default=None, help="Maximale Anzahl Zeilen für Explainability")
     ap.add_argument("--seed", type=int, default=42)
+    ap.add_argument("--kgs8-file", default=None, help="Override: KGS8-Referenzdatensatz der Geo-Anreicherung (Default: Pfad aus dem Bundle)")
+    ap.add_argument("--plz-file", default=None, help="Override: PLZ-Referenzdatensatz der Geo-Anreicherung (Default: Pfad aus dem Bundle)")
+    ap.add_argument("--run-date", default=None, help="Laufdatum für Batch-Zeitfeatures, ISO (z. B. 2027-01-15; Default: heute) — "
+                                                     "für die Erklärung eines bestimmten Scoring-Laufs dessen Datum angeben")
     args = ap.parse_args()
 
     bundle_dir = Path(args.bundle)
@@ -65,8 +71,6 @@ def main() -> None:
 
     X_raw = read_table(args.x)
     from rubin.utils.data_utils import decode_bytes_categories, fill_missing_categories
-    decode_bytes_categories(X_raw)   # bytes → str wie im Training
-    fill_missing_categories(X_raw)   # NaN-Kategorien wie im Training als "fehlend"
 
     pipe = ProductionPipeline(str(bundle_dir))
     model_name = _choose_model_name(bundle_dir, args.model_name)
@@ -76,6 +80,16 @@ def main() -> None:
         )
     model = pipe.models[model_name]
 
+    # Geo-/Zeit-Features der Datenvorbereitung aus Rohspalten erzeugen, falls
+    # --x Rohdaten enthält (bei bereits aufbereitetem X.parquet ein No-op) —
+    # sonst würden sie vom Preprocessor als NaN ergänzt und die Erklärung
+    # bezöge sich auf imputierte Werte.
+    X_raw, _ = pipe.apply_enrichment(
+        X_raw, overrides={"kgs8_file": args.kgs8_file, "plz_file": args.plz_file}, run_date=args.run_date,
+    )
+    # Reihenfolge wie im Scoring: erst anreichern, dann Kategorien normalisieren.
+    decode_bytes_categories(X_raw)   # bytes → str wie im Training
+    fill_missing_categories(X_raw)   # NaN-Kategorien wie im Training als "fehlend"
     X = pipe.preprocessor.transform(X_raw)
 
     rng = np.random.default_rng(args.seed)

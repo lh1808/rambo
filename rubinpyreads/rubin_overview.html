@@ -379,7 +379,9 @@ export UV_NATIVE_TLS=true           # PyPI-Pakete über Nexus (uv/rustls)</pre>
 <details><summary>Alle CLI-Optionen für Production</summary><div class="detail-content">
 <ul><li><code>--model-name NonParamDML</code> — Spezifisches Modell statt Champion</li>
 <li><code>--use-all-models</code> — Alle Modelle im Bundle scoren</li>
-<li><code>--use-surrogate</code> — Interpretierbarer Einzelbaum statt Champion</li></ul>
+<li><code>--use-surrogate</code> — Interpretierbarer Einzelbaum statt Champion</li>
+<li><code>--kgs8-file</code> / <code>--plz-file</code> — Referenzdateien der Geo-Anreicherung, falls sie woanders liegen als im Training (Standard: Pfad aus dem Bundle)</li>
+<li><code>--run-date 2027-01-15</code> — Laufdatum für Batch-Zeitfeatures (Standard: heute)</li></ul>
 </div></details>
 <h4>Explainability</h4><pre>pixi run explain -- --bundle bundles/&lt;id&gt; --x X.parquet --out-dir explain
 # oder: python run_explain.py --bundle bundles/&lt;id&gt; --x X.parquet --out-dir explain</pre>
@@ -415,6 +417,7 @@ export UV_NATIVE_TLS=true           # PyPI-Pakete über Nexus (uv/rustls)</pre>
 <li><code>dtypes_after</code>: Ziel-Datentypen nach der Speicherreduktion (z. B. <code>float32</code> statt <code>float64</code>). Wird nach <code>reduce_mem_usage()</code> gesetzt und beim <code>transform()</code> angewendet, damit Train und Production/Eval identische Typen haben.</li>
 </ul>
 <p>Der Preprocessor wird als <code>preprocessor.pkl</code> serialisiert und im Bundle mitgeliefert. Die Production-Pipeline nutzt ihn, um neue Daten exakt gleich zu transformieren.</p>
+<p><strong>Geo- und Zeit-Features im Scoring:</strong> Hat die Datenaufbereitung Regionaldaten angespielt (KGS8/PLZ) oder Datetime-Features abgeleitet, speichert sie den Plan dieser Schritte am Preprocessor. Das Scoring wiederholt sie auf den Rohspalten (Schlüssel, Zeitstempel) mit denselben Methoden — der Scoring-Input braucht nur die Rohspalten, die Referenzdateien müssen erreichbar sein (Pfad aus dem Bundle, überschreibbar). Batch-Modelle nehmen Monat/Quartal aus dem Laufdatum des Jobs. Fehlen Rohspalten, bricht das Scoring ab, statt NaN zu imputieren.</p>
 </div></details>
 <details><summary>Speicherreduktion (reduce_mem_usage)</summary><div class="detail-content">
 <p>Nach dem Encoding wird <code>reduce_mem_usage()</code> auf das Feature-DataFrame angewendet. Die Funktion castet jede Spalte auf den kleinsten numerischen Typ, der den Wertebereich verlustfrei abdeckt:</p>
@@ -973,7 +976,7 @@ BLT 'catboost__outcome__classifier': Häufigster Fehler — vollständiger Trace
 <p>Ein Bundle fasst alle Artefakte zusammen, die für reproduzierbares Scoring in Production benötigt werden.</p>
 <table><tr><th>Datei</th><th>Beschreibung</th></tr>
 <tr><td><code>config_snapshot.yml</code></td><td>Verwendete Konfiguration</td></tr>
-<tr><td><code>preprocessor.pkl</code></td><td>Transformationslogik (Feature-Reihenfolge, Encoding, Imputation)</td></tr>
+<tr><td><code>preprocessor.pkl</code></td><td>Transformationslogik (Feature-Reihenfolge, Encoding, Imputation) plus Anreicherungs-Plan (Geo-Anspielung, Datetime-Ableitung), falls verwendet</td></tr>
 <tr><td><code>models/*.pkl</code></td><td>Champion + Challenger</td></tr>
 <tr><td><code>model_registry.json</code></td><td>Manifest mit Metriken + Champion-Auswahl</td></tr>
 <tr><td><code>schema.json</code></td><td>Feature-Schema (erwartete Spalten + Typen)</td></tr>

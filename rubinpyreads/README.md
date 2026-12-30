@@ -1,288 +1,180 @@
-# rubin – Analyse- und Production-Pipelines für Causal ML
+# production/ — Produktiv-Scoring
 
-Dieses Repository enthält eine modular aufgebaute Codebasis für kausale Modellierung
-mit klarer Trennung zwischen **Analyse** und **Production**.
+Generisches Scoring gegen ein rubin-Bundle mit SAS-Rückschreibung (XPT) und
+Monitoring-JSON.
 
-Unterstützt werden:
-- **Binary Treatment / Binary Outcome** (T ∈ {0, 1}, Y ∈ {0, 1})
-- **Multi-Treatment / Binary Outcome** (T ∈ {0, 1, …, K-1}, Y ∈ {0, 1})
+**Schritt-für-Schritt-Anleitung zur Produktivsetzung** (welche Dateien
+anlegen/anpassen, Pflicht- vs. Kann-Felder, Erstlauf-Checkliste, Betrieb):
+[PRODUKTIVSETZUNG.md](PRODUKTIVSETZUNG.md).
 
-## Struktur
+## Nutzung
 
-- `rubin/` – Kernlogik (Pipelines, Registry, Tuning, Feature-Selektion, Reporting)
-- `app/` – Web-UI (React-Frontend + Flask-Backend)
-- `run_dataprep.py` – Startpunkt Datenaufbereitung (optional)
-- `run_analysis.py` – Startpunkt Analyse (erzeugt automatisch `analysis_report.html`)
-- `run_production.py` – Startpunkt Production Scoring
-- `run_explain.py` – Explainability auf Bundle-Basis
-- `docs/` – ausführliche deutsche Dokumentation
+**Ein Einstieg** (`run_scoring.py`), zwei Transporte — der `runner:`-Key der
+Config entscheidet, saspy-Configs werden intern delegiert. Gleicher
+Scoring-Kern (`score_dataframe`) für beide:
 
-## Schnellstart
+| `runner:` | Input | Output | Vorlage | Beispiel-Use-Case |
+|---|---|---|---|---|
+| `file` (Default) | Datei (parquet/csv/sas7bdat) | SAS-XPT (+ optional CSV) | `scoring_template_file.yml` | `scoring_hr.yml` |
+| `saspy` | SAS-Library (via saspy `sd2df`) | SAS-Library (via `df2sd` + `PROC APPEND`) | `scoring_template_saspy.yml` | — |
 
-### Environment aufsetzen (empfohlen: pixi)
+Pro Use-Case entsteht eine `scoring_<usecase>.yml` in diesem Ordner als
+Kopie der passenden Vorlage — versioniert und reviewbar wie Code. Die
+Vorlagen kommentieren alle Optionen und markieren jedes Feld als PFLICHT
+oder optional (mit Default).
 
-[Pixi](https://pixi.sh) verwaltet alle Dependencies (Python, conda-forge, PyPI) automatisch
-und erzeugt ein reproduzierbares Lockfile.
-
-> **Standardweg: `pixi install --frozen`.** Das eingecheckte `pixi.lock` wird exakt so
-> installiert, wie es im Repo liegt — **kein** Re-Solve, **keine** externen Zugriffe auf
-> Repodata oder Conda↔PyPI-Mappings. Dafür sind **keine Vorab-Schritte nötig**; der Befehl
-> funktioniert immer direkt.
->
-> **Dauerhaft ohne Flag:** `export PIXI_FROZEN=true` (z. B. in `.devboxrc`/`.bashrc`) macht
-> das Lockfile für **alle** pixi-Befehle bindend — auch für `pixi run` und `pixi shell`,
-> die sonst wie ein `pixi install` ohne `--frozen` das Lockfile gegen `pixi.toml` prüfen
-> und bei Abweichung neu auflösen (Netzzugriff). Für einen gewollten Re-Solve einmalig
-> `PIXI_FROZEN=false pixi install` aufrufen.
->
-> **Nur wenn ein neues `pixi.lock` erzeugt werden soll** — weil Dependencies in `pixi.toml`
-> geändert wurden oder das Lockfile veraltet ist —, braucht der Re-Solve die beiden
-> TLS-Variablen **bevor** `pixi install` (ohne `--frozen`) aufgerufen wird. Ohne sie
-> scheitert die PyPI-Auflösung mit `invalid peer certificate: UnknownIssuer`:
->
-> ```bash
-> # Nur für den Re-Solve (neues pixi.lock) nötig — gern in .devboxrc/devbox-setup hinterlegen:
-> export PIXI_TLS_ROOT_CERTS="all"   # Conda-Channels über Nexus
-> export UV_NATIVE_TLS=true          # PyPI-Pakete über Nexus (uv/rustls)
-> pixi install                       # löst neu auf und schreibt pixi.lock
-> ```
->
-> Das aktualisierte `pixi.lock` anschließend committen — danach gilt für alle wieder
-> der Frozen-Standardweg.
+**Output-Spalten** (beide Flows identisch, Reihenfolge per `column_order`):
+die `id_columns` (unverändert durchgereicht) · `SCORE_P` (gewähltes
+Hauptmodell; bei Multi-Treatment `SCORE_P1`, `SCORE_P2`, …) · optional
+`SCORE_B` (Zweitmodell, z. B. Surrogate) · optional `CATE_<Name>` je
+`extra_models`-Eintrag · die `meta_columns` (konstante Werte) · `TIMESTAMP`
+(automatisch, Format per `timestamp_format`).
 
 ```bash
-cd rubin_repo
-pixi install --frozen       # Environment exakt nach eingechecktem pixi.lock (keine Vorab-Schritte)
-pixi run demo-data          # Synthetische Demo-Daten nach data/processed/ (für den Smoke-Test)
-pixi run analyze-quick      # Smoke-Test (erwartet X/T/Y.parquet unter data/processed/ — Demo-Daten oder eigene)
-pixi run app                # Web-UI starten
-pixi run test               # Tests ausführen
-```
-
-Alle verfügbaren Tasks: `pixi task list`
-
-> **Hinweis:** Das eingecheckte `pixi.lock` fixiert exakte Paketversionen — `pixi install
-> --frozen` baut daraus auf jeder Maschine ein identisches Environment. Ein neues Lockfile
-> entsteht nur bewusst über den Re-Solve-Weg im Kasten oben (TLS-Variablen exportieren,
-> `pixi install` ohne `--frozen`, Lock committen). Die Dateien `requirements.txt` und
-> `app/requirements_app.txt` dienen als pip-Fallback und werden über
-> `pixi run sync-requirements` aus `pyproject.toml` generiert.
-
-**Alternativ (ohne pixi):** Python 3.10+ mit `pip install -r requirements.txt`.
-
-### DataPrep (optional, wenn X/T/Y noch nicht vorliegen)
-Voraussetzung: In der verwendeten YAML-Konfiguration existiert eine Sektion `data_prep`.
-
-```bash
-pixi run dataprep -- --config configs/config_full.yml
-# oder: python run_dataprep.py --config configs/config_full.yml
-```
-
-Hinweis: Eine separate `data_config.yml` ist in diesem Repository nicht erforderlich.
-Alle relevanten Parameter für die Datenaufbereitung werden zentral über `config.yml`
-gesteuert.
-
-### Analyse
-```bash
-pixi run analyze -- --config config.yml
-# oder: python run_analysis.py --config config.yml
-```
-
-### Analyse mit synchronem Bundle-Export
-```bash
-pixi run analyze -- --config config.yml --export-bundle --bundle-dir bundles
-# oder: python run_analysis.py --config config.yml --export-bundle --bundle-dir bundles
-```
-
-### Production Scoring
-```bash
-pixi run score -- --bundle runs/bundles/<bundle_id> --x new_X.parquet --out scores.csv
-# Schlankes Scoring-Environment (ohne mlflow/optuna/matplotlib/shap/flaml):
-pixi run -e prod score -- --bundle runs/bundles/<bundle_id> --x new_X.parquet --out scores.csv
-# Produktivsetzung (Config-getrieben, SAS-XPT + Monitoring-JSON, Domino-Job):
-# siehe production/README.md (Referenz) und production/PRODUKTIVSETZUNG.md (Schritt-für-Schritt)
 pixi run -e prod python production/run_scoring.py --config production/scoring_hr.yml
-# oder: python run_production.py --bundle runs/bundles/<bundle_id> --x new_X.parquet --out scores.csv
-# Standard: Champion aus model_registry.json
-# Optional: --model-name NonParamDML oder --use-all-models
-# Surrogate: --use-surrogate (interpretierbarer Einzelbaum)
+# Pfad-Overrides ohne Config-Änderung:
+python production/run_scoring.py --config production/scoring_hr.yml \
+    --input neuer_datensatz.parquet --bundle runs/bundles/<id> --output ziel.xpt
 ```
 
-## CatBoost CPU-Optimierungen
+## Domino-Job
 
-Bei Datensätzen mit vielen kategorischen Features (>20) setzt rubin automatisch eine Performance-Optimierung:
+`run_scoring.sh` ist das generische Job-Einstiegsskript (Use-Cases über `SCORING_CONFIGS`): Master versioniert hier im
+Repo, die **ausgeführte Kopie liegt auf dem Domino File System** (z. B.
+`/mnt/Production/<usecase>/run_scoring.sh`) — nach Repo-Änderungen
+dorthin synchronisieren. Ablauf: frischer Clone (pinnbar via `GIT_REF`,
+für Prod-Läufe Tag/Commit statt `master` empfohlen) → pixi-Install
+(`pixi install --frozen -e prod`: exakter Stand des **eingecheckten** `pixi.lock`,
+ohne Re-Solve und ohne externe Mapping-/Repodata-Zugriffe; fehlt das Lockfile im
+geklonten Stand, bricht das Skript mit klarer Meldung ab — ein Fallback-Resolve
+auf dem Executor bräuchte u. a. das externe Conda↔PyPI-Mapping und scheiterte
+dort früher mit Netzfehlern; kein `pixi add` auf dem Executor) →
+Scoring-Schleife (ein eigener Python-Prozess pro Config; ein Einstieg —
+`run_scoring.py` routet intern anhand des `runner:`-Keys). Parametrisierung über eine
+**Job-Datei** (`production/jobs/job_<uc>.conf`, flache `KEY="wert"`-Syntax,
+per `source` geladen; Flags als Test-Override, `--help` zeigt alle; Env wird
+nicht gelesen). Läuft unter einem
+Service-User: nur dessen SSH-Deploy-Key wird gebraucht, keine Git-Identity
+(die ist nur für Commits nötig). `set -euo pipefail` propagiert jeden Fehler
+als roten Domino-Job.
 
-- **`max_ctr_complexity=1`**: Keine automatischen Feature-Kombinationen. Default (4) generiert bei 74 kat. Features über 1 Mio. Kombinationen — extrem langsam. Individuelle Ordered Target Statistics und Ordered Boosting bleiben vollständig erhalten.
+## Geo- und Zeit-Features
 
-Diese Einstellung gilt für BLT, FMT, CF-Tuning, Feature-Selektion und Training.
+Bundles, deren Datenvorbereitung Regionaldaten angespielt (KGS8/PLZ) oder
+Datetime-Features abgeleitet hat, tragen den Plan dieser Schritte. Das Scoring
+wiederholt sie auf den **Rohspalten** des Inputs — der Input braucht also die
+Schlüsselspalte(n) bzw. (bei API-Modellen) den Zeitstempel, nicht die fertigen
+Features. Die Referenzdateien werden unter dem Pfad aus dem Bundle gelesen;
+`enrichment.kgs8_file` / `enrichment.plz_file` überschreiben ihn. Batch-Modelle
+nehmen Monat/Quartal aus dem Laufdatum des Jobs (`enrichment.run_date` für
+Nachläufe). Fehlen Rohspalten oder passt die Referenz nicht zum Training, bricht
+der Lauf ab. Ausführlich: `PRODUKTIVSETZUNG.md`, „Geo- und Zeit-Features im Scoring".
 
-## Web-UI
+## Ablage-Konvention
 
-Interaktive Web-Oberfläche zur Konfiguration und Steuerung der Analyse-Pipeline:
+- **XPT**: fester Zielpfad, wird bei jedem Lauf **überschrieben** — die
+  Historisierung übernimmt das aufnehmende System.
+- **Monitoring**: `<xpt-Verzeichnis>/monitoring/` (per `monitoring.dir`
+  umlegbar). Pro Lauf eine zeitgestempelte JSON
+  (`<name>_<YYYY-DDD>_<HHMMSS>.json`, bleibt liegen → Drift-Historie) plus
+  eine überschriebene `<name>_latest.json` für schnellen Zugriff.
+
+## Monitoring-Inhalt (pro Lauf)
+
+Laufzeit/Zeitstempel; Input (Pfad, Zeilen, Spalten); Bundle (Champion,
+Erstellzeitpunkt, ML-Paketversionen, Versions-Abweichungen zur Laufzeit);
+Preprocessing (fehlende erwartete Spalten, verworfene Zusatzspalten,
+Anreicherung: Geo-Anspielung/Datetime-Ableitung angewendet ja/nein, verwendete
+Referenzdateien, Anteil Zeilen ohne Geo-Treffer, Laufdatum bei Batch-Zeitfeatures;
+Inf→NaN-Zellen, **−1-Rate pro kategorialer Spalte** = Anteil im Training
+unbekannter Ausprägungen/Missings, das direkteste Drift-Signal); Score-
+Statistiken pro Spalte (min/p25/median/mean/p75/max/std, NaN-Anzahl);
+Output-Details. Erhöhte −1-Raten (>1 %) werden zusätzlich als Warnung geloggt.
+
+## saspy-Einstieg (SAS-Library → Bundle → SAS-Library)
+
+Für Umgebungen, in denen Input und Output als SAS-Datasets in Libraries
+liegen: `run_scoring_saspy.py` zieht die Tabelle gechunkt per `sd2df`
+(`firstobs`/`obs`-Dataset-Optionen, optional `where`), scort gegen das
+Bundle und schreibt gechunkt per `df2sd` + `PROC APPEND` zurück
+(`write_mode: replace` löscht die Zieltabelle vorab, `append` hängt an).
+Jeder `submit` wird auf `ERROR:` im SAS-Log geprüft und schlägt hart fehl.
 
 ```bash
-# Mit pixi (empfohlen)
-pixi run app
-
-# Ohne pixi
-pip install flask pandas pyarrow pyyaml
-python -m app.server
+pixi run -e prod scoring-saspy -- --config production/scoring_<usecase>.yml
+# Overrides: --bundle <dir> --table-in <tabelle> --table-out <tabelle>
 ```
 
-Die UI führt durch alle Schritte: Datenvorbereitung (optional), Treatment-Typ und Vorlage, Modellauswahl, Tuning-Konfiguration, Parallelisierungs-Level, Config-Preview und Analyse-Start. Während der Analyse zeigt ein Live-Log-Fenster die Pipeline-Logs in Echtzeit. Erzeugt die gleiche YAML-Konfiguration, die auch direkt an `run_analysis.py` übergeben werden kann.
+Voraussetzungen: `saspy` (im prod-Environment enthalten; pip:
+`pip install -e ".[saspy]"`) und eine saspy-Verbindungskonfiguration
+(`sascfg_personal.py`, siehe saspy-Doku) — der `cfgname` wird in der
+Scoring-Config referenziert, Credentials gehören nicht in die Config.
+Die Librefs (`input.libref`, `output.libref`) müssen in der SAS-Session
+zugewiesen sein (z. B. per autoexec).
 
-Architektur: React-Frontend (`app/frontend/index.html`) mit Flask-Backend (`app/server.py`). Die React-App wird als statische HTML vom Server ausgeliefert und kommuniziert über REST-API-Endpoints für Upload, Analyse-Start, Fortschritts-Tracking und Downloads.
+Kein XPT-Umweg: SAS-Datasets erlauben 32-Zeichen-Namen, die V5-Kürzung
+des Datei-Einstiegs entfällt. Monitoring-JSON wird identisch geschrieben
+(`monitoring.dir` ist hier Pflicht).
 
-### Build-Schritt (einmalig)
 
-Die React-App nutzt React 18 und Babel. In Firmennetzen ohne CDN-Zugang müssen die Libraries einmalig eingebettet werden:
+## Mehrere Kausalscores in einem Job
+
+`run_scoring.sh` fährt beliebig viele Scores sequentiell — jeder in einem
+**eigenen Python-Prozess**, sodass das Betriebssystem zwischen den Scores
+sämtlichen Speicher freigibt (Modelle, Frames, Heap-Fragmentierung); ein
+langer Multi-Score-Job kann dadurch nicht durch akkumulierte Zustände in
+einen OOM laufen.
 
 ```bash
-python scripts/build_app_html.py   # Braucht Internetzugang
+# Job-Definition in Domino (eine Zeile; alle Parameter in der Job-Datei):
+bash production/run_scoring.sh production/jobs/job_ph.conf
+# Job-Datei (production/jobs/job_<uc>.conf, KEY="wert"): SCORING_CONFIGS
+# (Leerzeichen-Liste → gemischte file/saspy-Jobs möglich; Routing macht
+# run_scoring.py anhand des runner:-Keys), GIT_REF, REQUIRE_PINNED_REF,
+# CONTINUE_ON_ERROR (1 = alle versuchen, Exit ≠ 0 wenn einer scheitert).
+# Lokaler Trockenlauf ohne Clone/Pixi:
+#   bash production/run_scoring.sh production/jobs/job_<uc>.conf --skip-setup --run-cmd "python"
 ```
 
-Danach ist `app/frontend/index.html` selbständig (~3 MB) und funktioniert offline.
+Unterschiedliche Feature-Teilmengen pro Score sind der Normalfall und
+unproblematisch: Jeder Lauf liest über sein Bundle nur die benötigten
+Spalten aus der Gesamttabelle (`input.pull_only_needed_columns`, Default an;
+Datei-Flow: parquet `columns=`/csv `usecols=`, saspy-Flow: `keep=`-Option).
 
-Für UI-Entwicklung: Der Quellcode liegt als nummerierte JSX-Fragmente in `app/src/01…14_*.jsx`; `python app/build_ui.py` baut daraus `app/rubin_ui_src.jsx` und `app/frontend/index.html` (immer als Paar committen). Gates: `python scripts/check_ui_sync.py` (Transpile + Byte-Sync) — Details in `docs/app_build.md`.
-
-### Domino App-Deployment
-
-Für das Deployment auf Domino Data Lab:
-
-```bash
-# Domino findet app.sh automatisch beim App-Deployment
-# Keine manuelle Konfiguration nötig.
-```
-
-`app.sh` im Projektstamm konfiguriert Port und startet den Flask-Server. Details: `docs/domino_deployment.md`.
-
-## Dokumentation
-
-Siehe `docs/README_DE.md` für Einstieg und Details. Wichtige Themen sind:
-- Konfiguration (`docs/konfiguration.md`)
-- Optuna-Tuning (`docs/tuning_optuna.md`)
-- Bundles (`docs/bundles.md`)
-- Domino Deployment (`docs/domino_deployment.md`)
-- Evaluation (`docs/evaluation.md`)
-- Explainability (`docs/explainability.md`)
-- Architektur und Entwicklerhinweise (`docs/architektur.md`, `docs/developer_guide.md`)
-
-Abgedeckt sind unter anderem:
-- Schema-Validierung in Production (inkl. `schema_report.json`)
-- persistente Optuna-Studies (SQLite)
-- Base-Learner-Tuning (BLT) mit Optuna (Bayesian TPE), Skill Scores und Overfit-Penalty
-- CausalForest-Tuning (CFT) mit Optuna TPE über Forest-Parameter
-- Uplift-Metriken (Qini, AUUC, Uplift@k, Policy Value)
-- Final-Model-Tuning (NonParamDML, DRLearner): Optuna über die Final-Stage mit OOF-CV; Scorer konfigurierbar (`final_model_tuning.scorer`): `auto` → Qini bei RCT, R-Score bei Beobachtungsdaten, `qini_argmax` für Multi-Treatment
-- Explainability (SHAP) integriert in die Analyse-Pipeline
-- NaN-Toleranz: Alle Modelle außer CausalForestDML und CausalForest können mit fehlenden Werten umgehen (via LightGBM/CatBoost). CausalForestDML, CausalForest und die Feature-Selektionsmethode `causal_forest` (GRF) werden bei NaN automatisch übersprungen.
-- Feature-Selektion: Drei Methoden per Union — `catboost_importance` (Default, CatBoost Gain), `lgbm_importance` (LightGBM Gain), `causal_forest` (kausale Relevanz). Top-N% pro Methode + Korrelationsfilter.
-- Validierungsmodi: Cross-Validation (K-Fold), External (separater Eval-Datensatz, leakage-frei) und Train Many Evaluate Some (Eval-Maske auf Teilmenge)
-- Parallelisierung: Konfigurierbar über `constants.parallel_level` (1–4). Level 3 (Default) parallelisiert Base Learner und CV-Folds via joblib. Kerne werden proportional aufgeteilt (keine Übersubskription)
-- Kategorische Features: Automatisches Patching für EconML-Kompatibilität — LightGBM/CatBoost nutzen native kategoriale Splits (fit, predict, predict_proba, score), auch wenn EconML X intern zu numpy float64 konvertiert. dtypes.json wird automatisch erkannt.
-- Internes Cross-Fitting: Alle DML-Modelle und DRLearner verwenden `cv=5` (Default) für Nuisance-Residuals. Konfigurierbar über `data_processing.dml_crossfit_folds`.
-- Nachvollziehbarkeit je Quelldatei: Bei mehreren Eingangsdateien schreibt DataPrep `file_source.parquet` (Datei-Zuordnung je Zeile — Grundlage der Report-Sektion „Qini je Quelldatei" inkl. Vergleich gegen den historischen Score) und `row_provenance.parquet` (welche Original-Zeilen Deduplizierung/Treatment-Balance überlebt haben: Datei, Original-Zeilennummer, ID)
-- Gruppen-Folds (`data_prep.group_column`): Mehrere echte Samples je Einheit (z. B. 2–3 Leads pro Partner) ohne Deduplizierung — DataPrep schreibt `groups.parquet`, die Analyse erkennt sie automatisch und hält alle Zeilen einer Gruppe im selben Fold: Cross-Prediction, BLT/FMT/CFT und EconML-internes Cross-Fitting (`fit(groups=…)`). Ohne Gruppen-Datei seed-identisches Verhalten wie bisher.
-- TMES-Reproduzierbarkeit: `eval_mask.npy` und `file_source.parquet` werden von DataPrep UND vom Analyse-Lauf als MLflow-Artefakte geloggt — das Eval-Subset ist aus den Logs rekonstruierbar (`predictions[mask]`)
-
-## Explainability
-
-Explainability ist in die Analyse-Pipeline integriert: Bei `shap_values.calculate_shap_values: true` werden SHAP-Plots und Importance-Barplots automatisch für den Champion berechnet, als MLflow-Artefakte geloggt und in den HTML-Report eingebettet. Zweistufiger SHAP-Fallback: EconML SHAP-Plots → generische SHAP-Analyse.
-
-Zusätzlich steht ein separater CLI-Runner für nachträgliche Ad-hoc-Analysen auf Bundle-Basis zur Verfügung:
-
-```bash
-pixi run explain -- --bundle runs/bundles/<bundle_id> --x new_X.parquet --out-dir explain
-# oder: python run_explain.py --bundle runs/bundles/<bundle_id> --x new_X.parquet --out-dir explain
-```
-
-Hinweis zu Abhängigkeiten:
-* Für die Methode `--method shap` wird das Paket `shap` benötigt.
+**Zwei Modi für mehrere Scores** — je nachdem, was teuer ist:
+*Getrennte Configs* in `SCORING_CONFIGS` (ein Prozess pro Score) isolieren
+Speicher maximal, laden die Quelle aber pro Score. Ist das **Laden** der
+Engpass (große Datei, saspy-Transport) und die Quelle dieselbe, definiert
+EINE Config eine **`scores:`-Liste**: ein Prozess lädt einmal (Spalten =
+Union aller Bundle-Features + IDs) und verarbeitet pro Bundle
+unterschiedlich — Preis: die Tabelle bleibt über alle Scores im Speicher.
+Beide Modi sind kombinierbar (eine scores-Config ist ein Eintrag in
+`SCORING_CONFIGS`). Details: Vorlagen und PRODUKTIVSETZUNG.md.
+Fehlt eine erwartete Spalte im Input, taucht sie im Monitoring als
+`missing_expected_columns` auf. Innerhalb eines Laufs werden die großen
+Zwischenstände aktiv freigegeben (Eingabetabelle nach dem Scoren,
+transformierte Feature-Matrix vor dem Output-Bau); Modell-Pickles werden
+lazy geladen — nur Champion/Surrogate/extra_models, nicht das ganze Bundle.
 
 
-## Beispiel-Konfigurationen (`configs/`)
+## Modellauswahl (unabhängig vom Champion)
 
-Im Ordner `configs/` liegen mehrere vorkonfigurierte Beispiele für verschiedene Szenarien:
+Welche Modelle scoren, bestimmt ausschließlich die YAML — der Champion ist
+nur der Default-Alias: `scoring.score_p_model` und `scoring.score_b_model`
+akzeptieren jeden Modellnamen aus dem Bundle (z. B. `Ensemble`, `DRLearner`,
+`SurrogateTree`), `scoring.extra_models` ergänzt beliebig viele weitere als
+`CATE_<Name>`-Spalten. Da der Bundle-Export immer alle trainierten Modelle
+refittet und mitliefert, ist jeder Challenger direkt produktiv wählbar —
+ohne Re-Export, ohne Champion-Wechsel. Die verfügbaren Namen stehen in
+`model_registry.json`/`metadata.json` des Bundles und werden beim
+Scoring-Start geloggt; ein unbekannter Name schlägt hart fehl und listet
+die vorhandenen. Das Monitoring-JSON dokumentiert pro Lauf, welches Modell
+hinter `SCORE_P`/`SCORE_B` stand.
 
-- `config_reference_all_options.yml`: vollständige Referenz mit **allen** Feldern (Nachschlagewerk)
-- `config_quickstart.yml`: minimaler Einstieg – ein Modell, kein Tuning, kein Bundle
-- `config_exploration.yml`: schnelle Iteration mit 10% Downsampling und wenigen Trials
-- `config_standard.yml`: Standardkonfiguration mit CatBoost, Tuning und Ensemble
-- `config_lgbm_intensiv.yml`: LightGBM mit gründlichem Tuning (80 Trials), Final-Model-Tuning, persistente Studies
-- `config_catboost_standard.yml`: CatBoost mit moderatem Tuning (30 Trials) + Bundle-Export
-- `config_catboost_intensiv.yml`: CatBoost mit gründlichem Tuning (80 Trials), Final-Model-Tuning, persistente Studies
-- `config_dml_focus.yml`: Fokus auf DML-Familie (NonParamDML, DRLearner, CausalForestDML)
-- `config_external_eval.yml`: Externe Validierung (separater Eval-Datensatz, kein Data-Leakage)
-- `config_explainability.yml`: Feature-Selektion + erweiterte SHAP/Segment-Einstellungen
-- `config_benchmark.yml`: Vergleich neuer Scores gegen einen historischen Score (S)
-- `config_full.yml`: End-to-End mit DataPrep-Sektion (Pfade anpassen)
-- `config_grf_focus.yml`: Fokus auf CausalForest-Familie (CausalForestDML, CausalForest) mit CF-Tuning
-- `config_binary_treatment.yml`: Binary Treatment (T ∈ {0, 1}) mit allen BT-Modellen, FMT und Explainability
-- `config_multi_treatment.yml`: Multi-Treatment-Szenario (T ∈ {0, 1, …, K-1}) mit DML-Modellen
-- `config_speed.yml`: Speed-Tuning mit Single-Fold – für große Datensätze (>500k Zeilen)
+## Design-Entscheidungen
 
-Aufrufbeispiel:
-
-```bash
-pixi run analyze -- --config configs/config_standard.yml --export-bundle
-# oder: python run_analysis.py --config configs/config_standard.yml --export-bundle
-```
-
-
-## Multi-Treatment
-
-Neben dem klassischen Binary-Treatment-Szenario (T ∈ {0, 1}) unterstützt rubin auch
-**Multi-Treatment** (T ∈ {0, 1, …, K-1}), z. B. für die Auswahl zwischen mehreren
-Kampagnentypen.
-
-Aktivierung in der Konfiguration:
-
-```yaml
-treatment:
-  type: multi
-  reference_group: 0
-
-models:
-  models_to_train:
-    - NonParamDML
-    - DRLearner
-    - CausalForestDML
-
-selection:
-  metric: policy_value
-```
-
-**Wichtig:**
-- SLearner, TLearner und XLearner sind bei Multi-Treatment nicht verfügbar.
-- Statt eines skalaren CATE gibt es K-1 Effekt-Spalten (je Treatment-Arm vs. Control).
-- Die Evaluation enthält pro-Arm-Qini/AUUC/Uplift-Werte, pro-Arm-Policy-Values
-  (`policy_value_T{k}`) sowie einen globalen IPW-basierten `policy_value`.
-- Für die Champion-Auswahl wird `metric: policy_value` empfohlen (alternativ:
-  `policy_value_T1`, `qini_T1`, etc.).
-
-Siehe `configs/config_multi_treatment.yml` für ein vollständiges Beispiel und
-`docs/architektur.md` für Details zur Implementierung.
-
-
-## Champion/Challenger (Model Registry)
-
-Beim Bundle-Export wird automatisch ein `model_registry.json` erzeugt. Darin wird ein
-**Champion-Modell** festgelegt (Standard für Produktion) und es werden alle trainierten
-Modelle als **Challenger** dokumentiert.
-
-Champion festlegen:
-
-Soll nach fachlichem Review ein anderes Modell Champion werden, wird es in der
-Analyse-Config festgelegt und die Analyse neu ausgeführt:
-
-```yaml
-selection:
-  manual_champion: DRLearner   # muss in models.models_to_train stehen
-```
-
-Der Champion wird bewusst nicht nachträglich in `model_registry.json` umgeschrieben:
-Der Surrogate-Einzelbaum lernt immer den Champion des Analyselaufs nach und würde
-sonst ein anderes Modell erklären als den eingetragenen Champion.
-
-Im Scoring ist unabhängig vom Champion jedes Modell des Bundles wählbar
-(`--model-name` bei `run_production.py` bzw. `score_p_model` in der Scoring-Config).
+Keine Batch-Skalierung (ein pro Lauf gefitteter Scaler würde Scores zwischen
+Läufen unvergleichbar machen); nur Rundung (`round_decimals`). `SCORE_B` (Surrogate) ist optional. Fachliche
+Sonderregeln (z. B. Einzelwert-Ersetzungen) gehören in DataPrep, nicht ins
+Scoring — der Scoring-Input muss im selben Roh-Zustand ankommen wie der
+DataPrep-Input beim Training.

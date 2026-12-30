@@ -16,15 +16,22 @@ def main():
     logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
     ap = argparse.ArgumentParser()
     ap.add_argument("--bundle", required=True, help="Pfad zum exportierten Bundle-Verzeichnis")
-    ap.add_argument("--x", required=True, help="CSV- oder Parquet-Datei mit denselben Feature-Spalten wie im Training")
+    ap.add_argument("--x", required=True,
+                    help="CSV- oder Parquet-Datei mit den Feature-Spalten des Trainings. Geo- und Zeit-Features "
+                         "der Datenvorbereitung entstehen aus den Rohspalten (Schlüssel KGS8/PLZ, Zeitstempel).")
     ap.add_argument("--out", default="production_scores.csv")
     ap.add_argument("--model-name", default=None, help="Optional: genau ein Modell aus dem Bundle scoren")
     ap.add_argument("--use-all-models", action="store_true", help="Scort alle Modelle im Bundle statt nur den Champion")
     ap.add_argument("--use-surrogate", action="store_true", help="Scort mit dem Surrogate-Einzelbaum statt dem Champion")
+    ap.add_argument("--kgs8-file", default=None, help="Override: KGS8-Referenzdatensatz der Geo-Anreicherung (Default: Pfad aus dem Bundle)")
+    ap.add_argument("--plz-file", default=None, help="Override: PLZ-Referenzdatensatz der Geo-Anreicherung (Default: Pfad aus dem Bundle)")
+    ap.add_argument("--run-date", default=None, help="Laufdatum für Batch-Zeitfeatures, ISO (z. B. 2027-01-15; Default: heute)")
     args = ap.parse_args()
 
     X = read_table(args.x)
     pipe = ProductionPipeline(args.bundle)
+    pipe.enrichment_overrides = {"kgs8_file": args.kgs8_file, "plz_file": args.plz_file}
+    pipe.enrichment_run_date = args.run_date
     model_names = None
     if args.use_surrogate:
         outputs = pipe.score_surrogate(X)
