@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Geändert (Report: kleine Kennzahlen lesbar)
+
+- **Problem:** Bei seltenen Zielereignissen (Abschlussquote um 0,2 %) liegen Qini, AUUC und Policy Value um 1e-4. Mit fester Stellenzahl stand im Report überall „0.0001" — Champion gegen Zweitplatzierten „+0.0000", Champion-Qini „0.0001" gegen Rauschband „±0.0001". Unterschiede zwischen Modellen waren nicht ablesbar.
+- **Neu:** `rubin/utils/number_format.py` wählt die Nachkommastellen nach der Größe der Zahl — mindestens drei signifikante Stellen, weiterhin feste Dezimalschreibweise, nie weniger als vier Nachkommastellen (größere Werte sehen aus wie bisher). Werte, die nebeneinander gelesen werden, teilen sich die Stellenzahl; ein Abstand, der darin als ±0 erschiene, bekommt eine eigene sichtbare Ziffer.
+- **Wo:** Kopfzeile und Champion-Karte (Score, Abstand zum Zweitplatzierten), Heterogenitäts-Karten, Vergleich mit dem historischen Score und dem Segment-Benchmark, Rauschband (Karte, Hinweis im Modellvergleich, Einstufungstext), Ranking, Modellvergleichs-Tabelle (je Metrik-Spalte), „Qini je Quelldatei" (alle Qini-Zellen und Differenzen), Segment-Tabelle (ΔATE, Konfidenzgrenzen), Outcome-Raten der Datengrundlage sowie die Plot-Titel (Qini-Kurve, Uplift by Percentile).
+- **Unverändert:** die Rechnung selbst und alle Schwellen (z. B. die Einstufung „innerhalb/außerhalb des Rauschbands"). Bei gewöhnlichen Größenordnungen ändert sich nur die Schreibweise der Differenz im Vergleich mit dem historischen Score („(+0.0111)" statt „(+ 0.0111)").
+- **Tests:** `tests/test_number_format.py` (15 Fälle, u. a. ein gerenderter Report mit Werten um 1e-4); Golden-Snapshots neu erzeugt.
+
 ### Behoben (Production: Geo- und Zeit-Features entstehen jetzt auch im Scoring)
 - **Geo-Anspielung (KGS8/PLZ) und Datetime-Ableitung liefen bisher nur in der Datenvorbereitung** (Nutzer-Frage „ist das für Production sichergestellt?" — nein). Das Bundle kannte nur die fertigen Spalten; im Scoring wurden die Rohspalten (Schlüssel, Zeitstempel) als Extras verworfen, die erwarteten Features als NaN ergänzt und still imputiert — nur eine Warnung im Log, kein Abbruch. Jeder Kunde hätte bei allen Regional- und Zeit-Features denselben Füllwert bekommen.
 - **Plan im Bundle, derselbe Code im Scoring.** Die Datenvorbereitung speichert einen Anreicherungs-Plan am `FittedPreprocessor` (`enrichment_plan`: Referenzpfade, Schlüsselspalten, angespielte Spalten, eingefrorene Kardinalitäten der finer-Entscheidung, Zeitspalten mit Ableitungen); er übersteht `restrict_fitted_preprocessor` und reist mit dem `preprocessor.pkl` ins Bundle. Neu: `rubin/enrichment_replay.py` wiederholt den Plan auf dem Scoring-Input und ruft dafür die Methoden der `DataPrepPipeline` selbst auf — kein zweiter Code-Pfad. Eingebunden in `production/run_scoring.py`, den saspy-Flow und `ProductionPipeline.score`.

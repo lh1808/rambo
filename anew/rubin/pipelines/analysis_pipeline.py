@@ -2740,16 +2740,20 @@ class AnalysisPipeline:
 
         # ── Rauschband-Einordnung: Qini-Werte innerhalb der Permutations-Null
         # sind von Zufall nicht unterscheidbar → Einstufung ehrlich dämpfen.
+        from rubin.utils.number_format import decimals_for as _dec_for, fmt_num as _fmt_num
         _nb = getattr(self, "_qini_null_band", None)
         noise_within = None
         noise_two_sd = None
         if _nb and _nb.get("sd"):
             noise_two_sd = 2.0 * float(_nb["sd"])
             noise_within = bool(abs(champ_qini) <= noise_two_sd)
+            # Qini und Bandbreite in gleicher Stellenzahl — bei seltenen Zielereignissen
+            # liegen beide um 1e-4 und wären mit vier Nachkommastellen nicht unterscheidbar.
+            _nd = _dec_for([champ_qini, noise_two_sd])
             if noise_within:
                 details.append(
-                    f"Champion-Qini {champ_qini:.4f} liegt INNERHALB des Qini-Rauschbands "
-                    f"(2σ = ±{noise_two_sd:.4f}, Permutations-Null) — von Zufall nicht "
+                    f"Champion-Qini {_fmt_num(champ_qini, _nd)} liegt INNERHALB des Qini-Rauschbands "
+                    f"(2σ = ±{_fmt_num(noise_two_sd, _nd)}, Permutations-Null) — von Zufall nicht "
                     f"unterscheidbar; power-stärkere Belege sind BLP-p und Segment-ΔATEs."
                 )
                 if level in ("strong", "moderate"):
@@ -2758,7 +2762,7 @@ class AnalysisPipeline:
                     details.append(f"Einstufung von '{_old}' herabgestuft (Qini im Rauschband).")
             else:
                 details.append(
-                    f"Champion-Qini {champ_qini:.4f} liegt außerhalb des Rauschbands (2σ = ±{noise_two_sd:.4f})."
+                    f"Champion-Qini {_fmt_num(champ_qini, _nd)} liegt außerhalb des Rauschbands (2σ = ±{_fmt_num(noise_two_sd, _nd)})."
                 )
 
         _levels = {
@@ -2843,7 +2847,8 @@ class AnalysisPipeline:
                     )
                 if b_within and noise_two_sd is not None:
                     b_details.append(
-                        f"Benchmark-Qini {b_qini:.4f} liegt im Rauschband (±{noise_two_sd:.4f})."
+                        f"Benchmark-Qini {_fmt_num(b_qini, _dec_for([b_qini, noise_two_sd]))} liegt im Rauschband "
+                        f"(±{_fmt_num(noise_two_sd, _dec_for([b_qini, noise_two_sd]))})."
                     )
                 b_details.append(
                     "Konsequenz: Aus diesen Segmenten kann KEIN Modell mehr Qini holen — "
